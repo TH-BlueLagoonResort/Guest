@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guest Service</title>
+<meta name="claude:search" content="A hotel guest request page in Italian, English and Arabic. A guest picks a request type, enters a room number and details, and sends it to reception on WhatsApp. It also has a Google review button.">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--tx:#1f2a30;--mut:#667;--ac:#0b6e75;--on:#fff;--ln:#ddd5c8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121719;--card:#1c2427;--tx:#eef2f2;--mut:#a9b5b7;--ac:#5cc4cb;--on:#08282b;--ln:#334044;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121719;--card:#1c2427;--tx:#eef2f2;--mut:#a9b5b7;--ac:#5cc4cb;--on:#08282b;--ln:#334044;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{margin:.5rem 0;font-size:1.5rem}
+nav,.grid{display:flex;flex-wrap:wrap;gap:.5rem}
+.grid button{flex:1 1 45%}
+button,input,textarea,a.btn{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:.7rem;padding:.7rem}
+[aria-pressed=true],.primary{background:var(--ac)!important;color:var(--on)!important;border-color:var(--ac)!important}
+input,textarea{width:100%;margin-top:.7rem}
+.primary,a.btn{display:block;width:100%;margin-top:.8rem;text-align:center;text-decoration:none}
+p{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<nav><button data-l="it">Italiano</button><button data-l="en">English</button><button data-l="ar">العربية</button></nav>
+<h1 id="h"></h1>
+<p id="s"></p>
+<div class="grid" id="g"></div>
+<input id="room" inputmode="numeric">
+<textarea id="msg" rows="3"></textarea>
+<a class="btn primary" id="send" target="_blank" rel="noopener"></a>
+<p id="err" role="alert"></p>
+<a class="btn" id="rev" target="_blank" rel="noopener"></a>
+</main>
+<script>
+// ضع بيانات الفندق هنا
+const WHATSAPP = "201220350634"; // مثال: 201001234567
+const REVIEW = "";   // لينك تقييم جوجل
+const T = {
+it:{h:"Come possiamo aiutarla?",s:"Scelga la richiesta e la invii alla reception.",c:["🧹 Pulizia camera","🔧 Manutenzione","🛁 Asciugamani","❄️ Aria condizionata","🍽️ Ristorante","💬 Altro"],room:"Numero di camera",msg:"Descriva il problema",send:"Invia su WhatsApp",rev:"⭐ Ci lasci una recensione su Google",err:"Scelga una richiesta e inserisca il numero di camera."},
+en:{h:"How can we help?",s:"Choose your request and send it to reception.",c:["🧹 Room cleaning","🔧 Maintenance","🛁 Towels","❄️ Air conditioning","🍽️ Restaurant","💬 Other"],room:"Room number",msg:"Describe the problem",send:"Send on WhatsApp",rev:"⭐ Review us on Google",err:"Choose a request and enter your room number."},
+ar:{h:"إزاي نقدر نساعدك؟",s:"اختار طلبك وابعته للاستقبال.",c:["🧹 نضافة الغرفة","🔧 صيانة","🛁 فوط","❄️ التكييف","🍽️ المطعم","💬 حاجة تانية"],room:"رقم الغرفة",msg:"اوصف المشكلة",send:"ابعت على واتساب",rev:"⭐ قيّمنا على جوجل",err:"اختار الطلب واكتب رقم الغرفة."}};
+let L="it",pick=-1;
+const $=id=>document.getElementById(id);
+function draw(){
+  const t=T[L];
+  document.documentElement.lang=L; document.body.dir=L==="ar"?"rtl":"ltr";
+  $("h").textContent=t.h; $("s").textContent=t.s; $("room").placeholder=t.room; $("msg").placeholder=t.msg;
+  $("send").textContent=t.send; $("rev").textContent=t.rev; $("err").textContent="";
+  $("g").replaceChildren(...t.c.map((x,i)=>{const b=document.createElement("button");b.textContent=x;b.setAttribute("aria-pressed",i===pick);b.onclick=()=>{pick=i;draw();link()};return b}));
+  document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===L));
+  link();
+}
+function link(){
+  const text="Room / غرفة: "+$("room").value.trim()+"\n"+(pick<0?"":T.en.c[pick]+" | "+T.ar.c[pick])+"\n"+$("msg").value.trim();
+  $("send").href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(text);
+}
+$("send").onclick=e=>{if(pick<0||!$("room").value.trim()){e.preventDefault();$("err").textContent=T[L].err}};
+$("room").oninput=$("msg").oninput=link;
+if(REVIEW)$("rev").href=REVIEW; else $("rev").href="https://www.google.com/maps";
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;draw()});
+draw();
+</script>
+</body>
+</html>
