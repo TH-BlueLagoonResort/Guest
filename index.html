@@ -2,66 +2,65 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guest Service</title>
-<meta name="claude:search" content="A hotel guest request page in Italian, English and Arabic. A guest picks a request type, enters a room number and details, and sends it to reception on WhatsApp. It also has a Google review button.">
 <style>
-:root{--bg:#f6f3ee;--card:#fff;--tx:#1f2a30;--mut:#667;--ac:#0b6e75;--on:#fff;--ln:#ddd5c8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121719;--card:#1c2427;--tx:#eef2f2;--mut:#a9b5b7;--ac:#5cc4cb;--on:#08282b;--ln:#334044;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#121719;--card:#1c2427;--tx:#eef2f2;--mut:#a9b5b7;--ac:#5cc4cb;--on:#08282b;--ln:#334044;color-scheme:dark}
+:root{--bg:#f6f3ee;--card:#fff;--tx:#1f2a30;--ac:#0b6e75;--on:#fff;--ln:#ddd5c8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121719;--card:#1c2427;--tx:#eef2f2;--ac:#5cc4cb;--on:#08282b;--ln:#334044;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
 main{max-width:30rem;margin:auto;padding:1rem}
-h1{margin:.5rem 0;font-size:1.5rem}
-nav,.grid{display:flex;flex-wrap:wrap;gap:.5rem}
-.grid button{flex:1 1 45%}
-button,input,textarea,a.btn{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:.7rem;padding:.7rem}
-[aria-pressed=true],.primary{background:var(--ac)!important;color:var(--on)!important;border-color:var(--ac)!important}
-input,textarea{width:100%;margin-top:.7rem}
-.primary,a.btn{display:block;width:100%;margin-top:.8rem;text-align:center;text-decoration:none}
-p{color:var(--mut)}
+nav,.row{display:flex;flex-wrap:wrap;gap:.5rem}
+button,input,a{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:.8rem;padding:.65rem .9rem;text-decoration:none}
+#chat{display:flex;flex-direction:column;gap:.6rem;margin:1rem 0}
+.b,.u{max-width:85%;padding:.65rem .9rem;border-radius:1rem;background:var(--card);border:1px solid var(--ln);align-self:flex-start;white-space:pre-wrap}
+.u{align-self:flex-end;background:var(--ac);color:var(--on);border-color:var(--ac)}
+input{flex:1;min-width:0}
+.go{background:var(--ac);color:var(--on);border-color:var(--ac)}
+a{display:block;text-align:center;margin-top:1rem}
 </style>
 </head>
 <body>
 <main>
 <nav><button data-l="it">Italiano</button><button data-l="en">English</button><button data-l="ar">العربية</button></nav>
-<h1 id="h"></h1>
-<p id="s"></p>
-<div class="grid" id="g"></div>
-<input id="room" inputmode="numeric">
-<textarea id="msg" rows="3"></textarea>
-<a class="btn primary" id="send" target="_blank" rel="noopener"></a>
-<p id="err" role="alert"></p>
-<a class="btn" id="rev" target="_blank" rel="noopener"></a>
+<div id="chat" aria-live="polite"></div>
+<div class="row" id="ctl"></div>
+<a id="rev" target="_blank" rel="noopener"></a>
 </main>
 <script>
-// ضع بيانات الفندق هنا
-const WHATSAPP = "201220350634"; // مثال: 201001234567
-const REVIEW = "";   // لينك تقييم جوجل
-const T = {
-it:{h:"Come possiamo aiutarla?",s:"Scelga la richiesta e la invii alla reception.",c:["🧹 Pulizia camera","🔧 Manutenzione","🛁 Asciugamani","❄️ Aria condizionata","🍽️ Ristorante","💬 Altro"],room:"Numero di camera",msg:"Descriva il problema",send:"Invia su WhatsApp",rev:"⭐ Ci lasci una recensione su Google",err:"Scelga una richiesta e inserisca il numero di camera."},
-en:{h:"How can we help?",s:"Choose your request and send it to reception.",c:["🧹 Room cleaning","🔧 Maintenance","🛁 Towels","❄️ Air conditioning","🍽️ Restaurant","💬 Other"],room:"Room number",msg:"Describe the problem",send:"Send on WhatsApp",rev:"⭐ Review us on Google",err:"Choose a request and enter your room number."},
-ar:{h:"إزاي نقدر نساعدك؟",s:"اختار طلبك وابعته للاستقبال.",c:["🧹 نضافة الغرفة","🔧 صيانة","🛁 فوط","❄️ التكييف","🍽️ المطعم","💬 حاجة تانية"],room:"رقم الغرفة",msg:"اوصف المشكلة",send:"ابعت على واتساب",rev:"⭐ قيّمنا على جوجل",err:"اختار الطلب واكتب رقم الغرفة."}};
-let L="it",pick=-1;
+const URL_API="https://script.google.com/macros/s/AKfycbysxHLIHVJiqzvsuLD5NtfSx4-kswTfhavlXqqM89RcZeolVfKQyyUe32om_ot_wOZCpQ/exec";
+const REVIEW="https://www.google.com/maps"; // حط هنا لينك تقييم جوجل
+const TYPES=["نضافة الغرفة","صيانة","فوط","تكييف","مطعم","حاجة تانية"];
+const T={
+it:{hi:"Buongiorno! 👋 Come possiamo aiutarla?",c:["🧹 Pulizia","🔧 Manutenzione","🛁 Asciugamani","❄️ Aria condizionata","🍽️ Ristorante","💬 Altro"],room:"Qual è il numero della sua camera?",msg:"Descriva brevemente la richiesta.",send:"Invia",wait:"Invio in corso…",ok:"✅ Richiesta ricevuta. Qualcuno del nostro staff se ne occuperà entro 20 minuti.",no:"Invio non riuscito. Riprovi o chiami la reception.",again:"Nuova richiesta",rev:"⭐ Recensione su Google"},
+en:{hi:"Hello! 👋 How can we help?",c:["🧹 Cleaning","🔧 Maintenance","🛁 Towels","❄️ Air conditioning","🍽️ Restaurant","💬 Other"],room:"What is your room number?",msg:"Briefly describe your request.",send:"Send",wait:"Sending…",ok:"✅ Request received. A team member will take care of it within 20 minutes.",no:"It was not sent. Try again or call reception.",again:"New request",rev:"⭐ Review us on Google"},
+ar:{hi:"أهلاً! 👋 إزاي نقدر نساعدك؟",c:["🧹 نضافة","🔧 صيانة","🛁 فوط","❄️ تكييف","🍽️ مطعم","💬 حاجة تانية"],room:"رقم أوضتك كام؟",msg:"اوصف طلبك باختصار.",send:"إرسال",wait:"جاري الإرسال…",ok:"✅ طلبك وصل. حد من الفريق هيتابعه خلال 20 دقيقة.",no:"الطلب ما اتبعتش. حاول تاني أو كلم الاستقبال.",again:"طلب جديد",rev:"⭐ قيّمنا على جوجل"}};
+let L="it",data={},run=0;
 const $=id=>document.getElementById(id);
-function draw(){
-  const t=T[L];
-  document.documentElement.lang=L; document.body.dir=L==="ar"?"rtl":"ltr";
-  $("h").textContent=t.h; $("s").textContent=t.s; $("room").placeholder=t.room; $("msg").placeholder=t.msg;
-  $("send").textContent=t.send; $("rev").textContent=t.rev; $("err").textContent="";
-  $("g").replaceChildren(...t.c.map((x,i)=>{const b=document.createElement("button");b.textContent=x;b.setAttribute("aria-pressed",i===pick);b.onclick=()=>{pick=i;draw();link()};return b}));
-  document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===L));
-  link();
+function say(text,cls="b"){const d=document.createElement("div");d.className=cls;d.textContent=text;$("chat").append(d);d.scrollIntoView({block:"nearest"});return d}
+function btn(text,fn,cls=""){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=fn;return b}
+function start(){
+  run++;data={};const t=T[L];
+  document.documentElement.lang=L;document.body.dir=L==="ar"?"rtl":"ltr";
+  $("rev").textContent=t.rev;$("rev").href=REVIEW;
+  $("chat").replaceChildren();say(t.hi);
+  $("ctl").replaceChildren(...t.c.map((c,i)=>btn(c,()=>{data.type=TYPES[i];say(c,"u");say(t.room);ask("numeric",v=>/^\d{1,5}$/.test(v),v=>{data.room=v;say(t.msg);ask("text",v=>v,v=>{data.msg=v;send()})})})));
 }
-function link(){
-  const text="Room / غرفة: "+$("room").value.trim()+"\n"+(pick<0?"":T.en.c[pick]+" | "+T.ar.c[pick])+"\n"+$("msg").value.trim();
-  $("send").href="https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(text);
+function ask(mode,valid,next){
+  const i=document.createElement("input");i.inputMode=mode;i.maxLength=300;
+  const go=()=>{const v=i.value.trim();if(!valid(v)){i.focus();return}say(v,"u");$("ctl").replaceChildren();next(v)};
+  i.onkeydown=e=>{if(e.key==="Enter")go()};
+  $("ctl").replaceChildren(i,btn(T[L].send,go,"go"));i.focus();
 }
-$("send").onclick=e=>{if(pick<0||!$("room").value.trim()){e.preventDefault();$("err").textContent=T[L].err}};
-$("room").oninput=$("msg").oninput=link;
-if(REVIEW)$("rev").href=REVIEW; else $("rev").href="https://www.google.com/maps";
-document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;draw()});
-draw();
+async function send(){
+  const t=T[L],me=run,w=say(t.wait);let ok=false;
+  try{const r=await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});ok=(await r.json()).ok===true}catch(e){}
+  if(me!==run)return;
+  w.textContent=ok?t.ok:t.no;
+  $("ctl").replaceChildren(ok?btn(t.again,start,"go"):btn(t.send,()=>{w.remove();$("ctl").replaceChildren();send()},"go"));
+}
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;start()});
+start();
 </script>
 </body>
 </html>
