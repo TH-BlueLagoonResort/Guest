@@ -57,7 +57,8 @@ async function send(){
   try{const r=await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});ok=(await r.json()).ok===true}catch(e){}
   if(me!==run)return;
   w.textContent=ok?t.ok:t.no;
-  $("ctl").replaceChildren(ok?btn(t.again,start,"go"):btn(t.send,()=>{w.remove();$("ctl").replaceChildren();send()},"go"));
+  const wa=btn({it:"📲 Avvisa la reception su WhatsApp",en:"📲 Notify reception on WhatsApp",ar:"📲 بلّغ الاستقبال على واتساب"}[L],()=>{window.open("https://wa.me/201220350634?text="+encodeURIComponent("طلب جديد\nغرفة: "+data.room+"\nالنوع: "+data.type+"\n"+data.msg),"_blank")},"go");
+  $("ctl").replaceChildren(...ok?[wa,btn(t.again,start)]:[btn(t.send,()=>{w.remove();$("ctl").replaceChildren();send()},"go")]);
 }
 document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;start()});
 start();
