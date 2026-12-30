@@ -53,7 +53,9 @@ function ask(mode,valid,next){
   $("ctl").replaceChildren(i,btn(T[L].send,go,"go"));i.focus();
 }
 async function send(){
-  window.open("https://wa.me/201220350634?text="+encodeURIComponent("طلب جديد\nغرفة: "+data.room+"\nالنوع: "+data.type+"\n"+data.msg),"_blank");
+  const h={it:["Nuova richiesta","Camera","Tipo"],en:["New request","Room","Type"],ar:["طلب جديد","غرفة","النوع"]}[L];
+  const kind=T[L].c[TYPES.indexOf(data.type)].replace(/^\S+\s/,"");
+  window.open("https://wa.me/201220350634?text="+encodeURIComponent(h[0]+"\n"+h[1]+": "+data.room+"\n"+h[2]+": "+kind+"\n"+data.msg),"_blank");
   const t=T[L],me=run,w=say(t.wait);let ok=false;
   try{const r=await fetch(URL_API,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});ok=(await r.json()).ok===true}catch(e){}
   if(me!==run)return;
