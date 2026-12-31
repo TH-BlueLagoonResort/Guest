@@ -23,29 +23,41 @@ a{display:block;text-align:center;margin-top:1rem}
 <body>
 <main>
 <nav><button data-l="it">Italiano</button><button data-l="en">English</button><button data-l="pl">Polski</button><button data-l="cs">Čeština</button></nav>
-<div id="chat" aria-live="polite"></div>
-<div class="row" id="ctl"></div>
+<h3 id="ih"></h3><div class="row" id="info"></div><div class="b" id="panel" hidden style="max-width:100%;margin-top:.6rem"></div><h3 id="rh"></h3><div id="chat" aria-live="polite"></div>
+<div class="row" id="ctl"></div><div id="rep" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div>
 <a id="rev" target="_blank" rel="noopener"></a>
 </main>
 <script>
 const URL_API="https://script.google.com/macros/s/AKfycbysxHLIHVJiqzvsuLD5NtfSx4-kswTfhavlXqqM89RcZeolVfKQyyUe32om_ot_wOZCpQ/exec";
 const REVIEW="https://www.google.com/maps"; // حط هنا لينك تقييم جوجل
-const TYPES=["نضافة الغرفة","صيانة","فوط","تكييف","خزنة","استفسار","حاجة تانية"];
+const TYPES=["نضافة الغرفة","صيانة","فوط","تكييف","تليفون الغرفة","واي فاي","خزنة","استفسار","حاجة تانية"];
 const T={
-it:{hi:"Buongiorno! 👋 Come possiamo aiutarla?",c:["🧹 Pulizia","🔧 Manutenzione","🛁 Asciugamani","❄️ Aria condizionata","🔐 Cassaforte","❓ Informazioni","💬 Altro"],room:"Qual è il numero della sua camera?",msg:"Descriva brevemente la richiesta.",send:"Invia",wait:"Invio in corso…",ok:"✅ Richiesta ricevuta. Qualcuno del nostro staff se ne occuperà entro 20 minuti.\n\n☎️ Se il problema non è stato risolto o per ulteriori informazioni, chiami la reception componendo lo 0 dal telefono della camera.",no:"Invio non riuscito. Riprovi o chiami la reception.",again:"Nuova richiesta",rev:"⭐ Recensione su Google"},
-en:{hi:"Hello! 👋 How can we help?",c:["🧹 Cleaning","🔧 Maintenance","🛁 Towels","❄️ Air conditioning","🔐 Safe box","❓ Question","💬 Other"],room:"What is your room number?",msg:"Briefly describe your request.",send:"Send",wait:"Sending…",ok:"✅ Request received. A team member will take care of it within 20 minutes.\n\n☎️ If the problem is not solved or you have more questions, call reception by dialing 0 from your room phone.",no:"It was not sent. Try again or call reception.",again:"New request",rev:"⭐ Review us on Google"},
-pl:{hi:"Dzień dobry! 👋 W czym możemy pomóc?",c:["🧹 Sprzątanie","🔧 Usterka","🛁 Ręczniki","❄️ Klimatyzacja","🔐 Sejf","❓ Pytanie","💬 Inne"],room:"Jaki jest numer pokoju?",msg:"Proszę krótko opisać sprawę.",send:"Wyślij",wait:"Wysyłanie…",ok:"✅ Zgłoszenie przyjęte. Ktoś z personelu zajmie się nim w ciągu 20 minut.\n\n☎️ Jeśli problem nie został rozwiązany lub mają Państwo dodatkowe pytania, proszę zadzwonić do recepcji, wybierając 0 z telefonu w pokoju.",no:"Nie udało się wysłać. Proszę spróbować ponownie lub zadzwonić do recepcji.",again:"Nowe zgłoszenie",rev:"⭐ Oceń nas w Google"},
-cs:{hi:"Dobrý den! 👋 Jak vám můžeme pomoci?",c:["🧹 Úklid","🔧 Závada","🛁 Ručníky","❄️ Klimatizace","🔐 Trezor","❓ Dotaz","💬 Jiné"],room:"Jaké je číslo vašeho pokoje?",msg:"Stručně popište svůj požadavek.",send:"Odeslat",wait:"Odesílání…",ok:"✅ Požadavek byl přijat. Někdo z personálu se mu bude věnovat do 20 minut.\n\n☎️ Pokud problém nebyl vyřešen nebo máte další dotazy, zavolejte na recepci vytočením 0 z pokojového telefonu.",no:"Odeslání se nezdařilo. Zkuste to znovu nebo zavolejte na recepci.",again:"Nový požadavek",rev:"⭐ Ohodnoťte nás na Googlu"}};
+it:{hi:"Buongiorno! 👋 Come possiamo aiutarla?",c:["🧹 Pulizia","🔧 Manutenzione","🛁 Asciugamani","❄️ Aria condizionata","📞 Telefono camera","📶 Wi-Fi","🔐 Cassaforte","❓ Informazioni","💬 Altro"],room:"Qual è il numero della sua camera?",msg:"Descriva brevemente la richiesta.",send:"Invia",wait:"Invio in corso…",ok:"✅ Richiesta ricevuta. Qualcuno del nostro staff se ne occuperà entro 20 minuti.\n\n☎️ Se il problema non è stato risolto o per ulteriori informazioni, chiami la reception componendo lo 0 dal telefono della camera.",no:"Invio non riuscito. Riprovi o chiami la reception.",again:"Nuova richiesta",rev:"⭐ Recensione su Google"},
+en:{hi:"Hello! 👋 How can we help?",c:["🧹 Cleaning","🔧 Maintenance","🛁 Towels","❄️ Air conditioning","📞 Room phone","📶 Wi-Fi","🔐 Safe box","❓ Question","💬 Other"],room:"What is your room number?",msg:"Briefly describe your request.",send:"Send",wait:"Sending…",ok:"✅ Request received. A team member will take care of it within 20 minutes.\n\n☎️ If the problem is not solved or you have more questions, call reception by dialing 0 from your room phone.",no:"It was not sent. Try again or call reception.",again:"New request",rev:"⭐ Review us on Google"},
+pl:{hi:"Dzień dobry! 👋 W czym możemy pomóc?",c:["🧹 Sprzątanie","🔧 Usterka","🛁 Ręczniki","❄️ Klimatyzacja","📞 Telefon w pokoju","📶 Wi-Fi","🔐 Sejf","❓ Pytanie","💬 Inne"],room:"Jaki jest numer pokoju?",msg:"Proszę krótko opisać sprawę.",send:"Wyślij",wait:"Wysyłanie…",ok:"✅ Zgłoszenie przyjęte. Ktoś z personelu zajmie się nim w ciągu 20 minut.\n\n☎️ Jeśli problem nie został rozwiązany lub mają Państwo dodatkowe pytania, proszę zadzwonić do recepcji, wybierając 0 z telefonu w pokoju.",no:"Nie udało się wysłać. Proszę spróbować ponownie lub zadzwonić do recepcji.",again:"Nowe zgłoszenie",rev:"⭐ Oceń nas w Google"},
+cs:{hi:"Dobrý den! 👋 Jak vám můžeme pomoci?",c:["🧹 Úklid","🔧 Závada","🛁 Ručníky","❄️ Klimatizace","📞 Telefon na pokoji","📶 Wi-Fi","🔐 Trezor","❓ Dotaz","💬 Jiné"],room:"Jaké je číslo vašeho pokoje?",msg:"Stručně popište svůj požadavek.",send:"Odeslat",wait:"Odesílání…",ok:"✅ Požadavek byl přijat. Někdo z personálu se mu bude věnovat do 20 minut.\n\n☎️ Pokud problém nebyl vyřešen nebo máte další dotazy, zavolejte na recepci vytočením 0 z pokojového telefonu.",no:"Odeslání se nezdařilo. Zkuste to znovu nebo zavolejte na recepci.",again:"Nový požadavek",rev:"⭐ Ohodnoťte nás na Googlu"}};
 const SAFE={it:["La cassaforte è aperta o chiusa?","Aperta","Chiusa"],en:["Is the safe open or closed?","Open","Closed"],pl:["Czy sejf jest otwarty czy zamknięty?","Otwarty","Zamknięty"],cs:["Je trezor otevřený, nebo zavřený?","Otevřený","Zavřený"]};
+// حط المعلومات هنا لكل لغة (it / en / pl / cs)
+const HOURS={it:"",en:"",pl:"",cs:""};
+const SAFEHELP={it:"",en:"",pl:"",cs:""};
+const INFO={it:["ℹ️ Informazioni","🛎️ Richieste","🍽️ Orari ristorante","🗺️ Mappa hotel","🔐 Uso cassaforte","Chieda alla reception (0)."],en:["ℹ️ Hotel info","🛎️ Requests","🍽️ Restaurant hours","🗺️ Hotel map","🔐 How to use the safe","Please ask reception (0)."],pl:["ℹ️ Informacje","🛎️ Zgłoszenia","🍽️ Godziny restauracji","🗺️ Mapa hotelu","🔐 Obsługa sejfu","Proszę zapytać w recepcji (0)."],cs:["ℹ️ Informace","🛎️ Požadavky","🍽️ Hodiny restaurace","🗺️ Mapa hotelu","🔐 Použití trezoru","Zeptejte se na recepci (0)."]};
+function info(){
+  const I=INFO[L],p=$("panel");p.hidden=true;$("ih").textContent=I[0];$("rh").textContent=I[1];
+  $("info").replaceChildren(...[2,3,4].map(n=>btn(I[n],()=>{
+    p.hidden=false;p.replaceChildren();
+    if(n===3){const m=new Image();m.src="map.jpg";m.alt=I[n];m.style.width="100%";m.onerror=()=>{p.textContent=I[5]};p.append(m)}
+    else p.textContent=(n===2?HOURS:SAFEHELP)[L]||I[5];
+  })));
+}
 let L="it",data={},run=0;
 const $=id=>document.getElementById(id);
-function say(text,cls="b"){const d=document.createElement("div");d.className=cls;d.textContent=text;$("chat").append(d);d.scrollIntoView({block:"nearest"});return d}
+function say(text,cls="b"){const d=document.createElement("div");d.className=cls;d.textContent=text;$("chat").append(d);if($("chat").children.length>1)d.scrollIntoView({block:"nearest"});return d}
 function btn(text,fn,cls=""){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=fn;return b}
 function start(){
   run++;data={};const t=T[L];
   document.documentElement.lang=L;
   $("rev").textContent=t.rev;$("rev").href=REVIEW;
-  $("chat").replaceChildren();say(t.hi);
+  info();$("chat").replaceChildren();say(t.hi);
   $("ctl").replaceChildren(...t.c.map((c,i)=>btn(c,()=>{data.type=TYPES[i];say(c,"u");const room=()=>{say(t.room);ask("numeric",v=>/^\d{1,5}$/.test(v),v=>{data.room=v;say(t.msg);ask("text",v=>v,v=>{data.msg=v;send()})})};if(TYPES[i]!=="خزنة"){room();return}const S=SAFE[L];say(S[0]);$("ctl").replaceChildren(...[1,2].map(n=>btn(S[n],()=>{data.safe=n;say(S[n],"u");$("ctl").replaceChildren();room()})))})));
 }
 function ask(mode,valid,next){
@@ -54,14 +66,26 @@ function ask(mode,valid,next){
   i.onkeydown=e=>{if(e.key==="Enter")go()};
   $("ctl").replaceChildren(i,btn(T[L].send,go,"go"));i.focus();
 }
+const KEY="guestIds";
+let ids=[];try{ids=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+async function poll(){
+  if(!ids.length)return;
+  try{const r=await(await fetch(URL_API+"?ids="+ids.join(","))).json();
+    $("rep").replaceChildren(...r.replies.map(x=>{const d=document.createElement("div");d.className="b";d.textContent="🛎️ Reception: "+x;return d}));
+  }catch(e){}
+}
+setInterval(()=>{if(!document.hidden)poll()},20000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+poll();
 async function send(){
+  if(!data.id){data.id=crypto.randomUUID();ids=[...ids,data.id].slice(-5);try{localStorage.setItem(KEY,JSON.stringify(ids))}catch(e){}}
   const h={it:["Nuova richiesta","Camera","Tipo"],en:["New request","Room","Type"],pl:["Nowe zgłoszenie","Pokój","Rodzaj"],cs:["Nový požadavek","Pokoj","Typ"]}[L];
   const kind=T[L].c[TYPES.indexOf(data.type)].replace(/^\S+\s/,"");
   window.open("https://wa.me/201220350634?text="+encodeURIComponent(h[0]+"\n"+h[1]+": "+data.room+"\n"+h[2]+": "+kind+(data.safe?" - "+SAFE[L][data.safe]:"")+"\n"+data.msg),"_blank");
   const t=T[L],me=run,w=say(t.wait);let ok=false;
   try{const r=await fetch(URL_API,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...data,type:data.type+(data.safe?[""," (مفتوحة)"," (مقفولة)"][data.safe]:"")})});ok=(await r.json()).ok===true}catch(e){}
   if(me!==run)return;
-  w.textContent=ok?t.ok:t.no;
+  w.textContent=ok?(data.type==="تليفون الغرفة"?t.ok.split("\n\n")[0]:t.ok):t.no;
   $("ctl").replaceChildren(...ok?[btn(t.again,start,"go")]:[btn(t.send,()=>{w.remove();$("ctl").replaceChildren();send()},"go")]);
 }
 document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;start()});
