@@ -71,12 +71,21 @@ function ask(mode,valid,next){
 const KEY="guestIds";
 let ids=[];try{ids=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const CHAT={it:["Scriva alla reception…","Invia","Lei","Reception","Non inviato"],en:["Write to reception…","Send","You","Reception","Not sent"],pl:["Napisz do recepcji…","Wyślij","Pan/Pani","Recepcja","Nie wysłano"],cs:["Napište na recepci…","Odeslat","Vy","Recepce","Neodesláno"]};
+function saved(){try{return JSON.parse(localStorage.getItem("guestHist"))||{}}catch(e){return {}}}
+function keep(h){try{localStorage.setItem("guestHist",JSON.stringify(h))}catch(e){}}
 async function poll(){
   const C=CHAT[L];$("fi").placeholder=C[0];$("fb").textContent=C[1];$("fw").hidden=!ids.length;
   if(!ids.length)return;
-  try{const r=await(await fetch(URL_API+"?ids="+ids.join(","))).json();
-    $("rep").replaceChildren(...r.threads.flatMap(t=>t.split("\n")).map(x=>{const me=x.startsWith("النزيل: "),d=document.createElement("div");d.className=me?"u":"b";d.textContent=C[me?2:3]+": "+x.slice(x.indexOf(": ")+2);return d}));
-  }catch(e){}
+  const bubble=(text,me)=>{const d=document.createElement("div");d.className=me?"u":"b";d.textContent=text;return d};
+  const hist=saved();
+  const parts=await Promise.all(ids.map(async id=>{
+    let lines=hist[id]?.lines||[];
+    try{const r=await(await fetch(URL_API+"?ids="+id)).json();
+      if(r.threads.length){lines=r.threads[0].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
+    }catch(e){}
+    return [...(hist[id]?[bubble(hist[id].text,true)]:[]),...lines.map(x=>{const me=x.startsWith("النزيل: ");return bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2),me)})];
+  }));
+  $("rep").replaceChildren(...parts.flat());
 }
 $("fb").onclick=async()=>{
   const v=$("fi").value.trim();if(!v)return;$("fb").disabled=true;let ok=false;
@@ -88,13 +97,13 @@ setInterval(()=>{if(!document.hidden)poll()},20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
 poll();
 async function send(){
-  if(!data.id){data.id=crypto.randomUUID();ids=[...ids,data.id].slice(-5);try{localStorage.setItem(KEY,JSON.stringify(ids))}catch(e){}}
+  if(!data.id){data.id=crypto.randomUUID();ids=[...ids,data.id].slice(-10);try{localStorage.setItem(KEY,JSON.stringify(ids))}catch(e){}}
   const h={it:["Nuova richiesta","Camera","Tipo"],en:["New request","Room","Type"],pl:["Nowe zgłoszenie","Pokój","Rodzaj"],cs:["Nový požadavek","Pokoj","Typ"]}[L];
   const kind=T[L].c[TYPES.indexOf(data.type)].replace(/^\S+\s/,"");
   window.open("https://wa.me/201220350634?text="+encodeURIComponent(h[0]+"\n"+h[1]+": "+data.room+"\n"+h[2]+": "+kind+(data.safe?" - "+SAFE[L][data.safe]:"")+"\n"+data.msg),"_blank");
   const t=T[L],me=run,w=say(t.wait);let ok=false;
   try{const r=await fetch(URL_API,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...data,lang:L,type:data.type+(data.safe?[""," (مفتوحة)"," (مقفولة)"][data.safe]:"")})});ok=(await r.json()).ok===true}catch(e){}
-  if(ok)poll();
+  if(ok){const h=saved();h[data.id]={text:new Date().toLocaleDateString("it-IT")+" · "+data.room+" · "+T[L].c[TYPES.indexOf(data.type)]+"\n"+data.msg,lines:[]};keep(h);poll()}
   if(me!==run)return;
   w.textContent=ok?(data.type==="تليفون الغرفة"?t.ok.split("\n\n")[0]:t.ok):t.no;
   $("ctl").replaceChildren(...ok?[btn(t.again,start,"go")]:[btn(t.send,()=>{w.remove();$("ctl").replaceChildren();send()},"go")]);
