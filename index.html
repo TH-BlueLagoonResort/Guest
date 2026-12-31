@@ -149,5 +149,8 @@ async function send(){
 document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;start();poll()});
 start();
 </script>
+  <script>
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+  </script>
 </body>
 </html>
