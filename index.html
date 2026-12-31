@@ -73,6 +73,8 @@ function ask(mode,valid,next){
 }
 const KEY="guestIds";
 let GID;try{GID=localStorage.getItem("guestGid")}catch(e){}
+// لينك الموظف (#thstaff-...) بيسجل الجهاز ده لاستقبال إشعارات الطلبات
+if(location.hash.startsWith("#thstaff-")){GID=location.hash.slice(1);try{localStorage.setItem("guestGid",GID)}catch(e){}}
 if(!GID){GID=crypto.randomUUID();try{localStorage.setItem("guestGid",GID)}catch(e){}}
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async OS=>{
@@ -103,7 +105,7 @@ function alertNew(parts){
 }
 let busy=false;
 async function poll(){
-  const C=CHAT[L];$("fi").placeholder=C[0];$("fb").textContent=C[1];$("fw").hidden=!ids.length;$("hint").textContent=C[6];$("hint").hidden=!ids.length;$("pn").textContent=C[7];$("pn").hidden=!ids.length||!window.Notification||Notification.permission==="granted";
+  const C=CHAT[L];$("fi").placeholder=C[0];$("fb").textContent=C[1];$("fw").hidden=!ids.length;$("hint").textContent=C[6];$("hint").hidden=!ids.length;$("pn").textContent=C[7];$("pn").hidden=(!ids.length&&!GID?.startsWith("thstaff-"))||!window.Notification||Notification.permission==="granted";
   if(!ids.length)return;
   const bubble=(text,me)=>{const d=document.createElement("div");d.className=me?"u":"b";d.textContent=text;return d};
   const hist=saved();
