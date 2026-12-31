@@ -101,19 +101,21 @@ function alertNew(parts){
   ring();const n=$("note");n.textContent=CHAT[L][5];n.hidden=false;
   n.onclick=()=>{n.hidden=true;last.isConnected&&last.scrollIntoView({block:"center"})};
 }
+let busy=false;
 async function poll(){
   const C=CHAT[L];$("fi").placeholder=C[0];$("fb").textContent=C[1];$("fw").hidden=!ids.length;$("hint").textContent=C[6];$("hint").hidden=!ids.length;$("pn").textContent=C[7];$("pn").hidden=!ids.length||!window.Notification||Notification.permission==="granted";
   if(!ids.length)return;
   const bubble=(text,me)=>{const d=document.createElement("div");d.className=me?"u":"b";d.textContent=text;return d};
   const hist=saved();
-  const parts=await Promise.all(ids.map(async id=>{
+  if(busy)return;busy=true;
+  let by={};try{by=(await(await fetch(URL_API+"?ids="+ids.join(","))).json()).byId||{}}catch(e){}
+  busy=false;
+  const parts=ids.map(id=>{
     let lines=hist[id]?.lines||[];
-    try{const r=await(await fetch(URL_API+"?ids="+id)).json();
-      if(r.threads.length){lines=r.threads[0].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
-    }catch(e){}
+    if(by[id]){lines=by[id].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
     const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");return bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2),me)});
     return {id,msgs,all:[...(hist[id]?[bubble(hist[id].text,true)]:[]),...msgs]};
-  }));
+  });
   $("rep").replaceChildren(...parts.filter(p=>p.id!==data.id).flatMap(p=>p.all));
   $("cur").replaceChildren(...parts.filter(p=>p.id===data.id).flatMap(p=>p.msgs));
   alertNew(parts);
@@ -124,7 +126,7 @@ $("fb").onclick=async()=>{
   $("fb").disabled=false;
   if(ok){$("fi").value="";poll()}else $("fb").textContent=CHAT[L][4];
 };
-setInterval(poll,20000);
+setInterval(poll,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
 poll();
 async function send(){
