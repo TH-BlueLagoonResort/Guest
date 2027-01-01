@@ -26,91 +26,104 @@ a{display:block;text-align:center;margin-top:1rem}
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body>
-  <!-- Guest Info - Room & Names -->
-<div id="guestBox" style="display:none; text-align:center; padding:12px; background:#0a4d4d; color:white; border-radius:12px; margin:10px;">
-  <div id="roomLabel" style="font-size:18px; font-weight:bold;"></div>
-  <div id="whoLabel" style="margin:8px 0; font-size:14px;">Who is requesting? / مين بيطلب؟</div>
-  <div id="namesBox" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;"></div>
-  <div id="greetingBox" style="display:none; margin-top:10px; font-size:18px; font-weight:bold;"></div>
+  <!-- Welcome Screen -->
+<div id="welcomeScreen" style="display:none; position:fixed; inset:0; z-index:9999; background:#0a4d4d; color:white; text-align:center; padding:20px; overflow-y:auto;">
+  <img src="logo.jpg" alt="Blue Lagoon" style="width:120px; height:120px; object-fit:cover; border-radius:50%; margin:20px auto 10px; display:block; border:3px solid white;">
+  <div style="font-size:22px; font-weight:bold;">BLUE LAGOON RESORT</div>
+  <div id="welcomeRoom" style="font-size:18px; margin:10px 0; opacity:0.9;"></div>
+
+  <!-- Step 1: Language -->
+  <div id="stepLang">
+    <div style="margin:20px 0 10px;">Choose your language / Scegli la lingua</div>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button onclick="chooseLang('en')" style="padding:12px 18px; border-radius:12px; border:none; font-size:16px;">🇬🇧 English</button>
+      <button onclick="chooseLang('it')" style="padding:12px 18px; border-radius:12px; border:none; font-size:16px;">🇮🇹 Italiano</button>
+      <button onclick="chooseLang('pl')" style="padding:12px 18px; border-radius:12px; border:none; font-size:16px;">🇵🇱 Polski</button>
+      <button onclick="chooseLang('cs')" style="padding:12px 18px; border-radius:12px; border:none; font-size:16px;">🇨🇿 Čeština</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Who -->
+  <div id="stepWho" style="display:none; margin-top:20px;">
+    <div id="whoText" style="font-size:18px; margin-bottom:12px;"></div>
+    <div id="welcomeNames" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;"></div>
+  </div>
+
+  <!-- Step 3: Welcome -->
+  <div id="stepWelcome" style="display:none; margin-top:25px;">
+    <div id="welcomeGreeting" style="font-size:24px; font-weight:bold;"></div>
+    <div id="welcomeWish" style="font-size:16px; margin:12px 0 20px; opacity:0.9;"></div>
+    <button id="continueBtn" onclick="closeWelcome()" style="padding:14px 30px; border-radius:25px; border:none; background:#ffd700; color:#0a4d4d; font-size:18px; font-weight:bold;">Continue →</button>
+  </div>
 </div>
 
 <script>
-const urlParams = new URLSearchParams(window.location.search);
-const roomParam = urlParams.get('room');
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyYWBmeTAIYCOuQtOPDC5e_FzBDGw8wzBEqsKlVyMY9RzEX4f2eYf34kjtILuQux2qe/exec";
-let selectedName = localStorage.getItem('guestName') || "";
-let currentLang = localStorage.getItem('guestLang') || "en";
+const wParams = new URLSearchParams(window.location.search);
+const wRoom = wParams.get('room');
+const W_SCRIPT = "https://script.google.com/macros/s/AKfycbyYWBmeTAIYCOuQtOPDC5e_FzBDGw8wzBEqsKlVyMY9RzEX4f2eYf34kjtILuQux2qe/exec";
+let wNames = [];
+let wLang = "en";
+let wSelected = "";
 
-const greetings = {
-  en: "Welcome",
-  it: "Benvenuto",
-  pl: "Witaj",
-  cs: "Vitejte",
-  ar: "أهلاً بيك",
-  de: "Willkommen"
+const wText = {
+  en: { who: "Who is requesting?", welcome: "Welcome", wish: "Blue Lagoon wishes you a happy stay", cont: "Continue →" },
+  it: { who: "Chi sta richiedendo?", welcome: "Benvenuto", wish: "Blue Lagoon ti augura un felice soggiorno", cont: "Continua →" },
+  pl: { who: "Kto zamawia?", welcome: "Witaj", wish: "Blue Lagoon życzy Ci miłego pobytu", cont: "Dalej →" },
+  cs: { who: "Kdo žádá?", welcome: "Vítejte", wish: "Blue Lagoon Vám přeje příjemný pobyt", cont: "Pokračovat →" }
 };
 
-function updateGreeting() {
-  const box = document.getElementById('greetingBox');
-  if (selectedName) {
-    const g = greetings[currentLang] || greetings.en;
-    box.style.display = "block";
-    box.textContent = g + ", " + selectedName;
+function chooseLang(lang) {
+  wLang = lang;
+  localStorage.setItem('guestLang', lang);
+  document.getElementById('stepLang').style.display = "none";
+  const whoDiv = document.getElementById('stepWho');
+  whoDiv.style.display = "block";
+  document.getElementById('whoText').textContent = wText[lang].who;
+  // لو فيه اسم واحد بس، نعدي على طول للترحيب
+  if (wNames.length === 1) selectName(wNames[0]);
+}
+
+function selectName(name) {
+  wSelected = name;
+  localStorage.setItem('guestName', name);
+  localStorage.setItem('guestRoom', wRoom);
+  document.getElementById('stepWho').style.display = "none";
+  const wDiv = document.getElementById('stepWelcome');
+  wDiv.style.display = "block";
+  document.getElementById('welcomeGreeting').textContent = wText[wLang].welcome + ", " + name;
+  document.getElementById('welcomeWish').textContent = wText[wLang].wish;
+  document.getElementById('continueBtn').textContent = wText[wLang].cont;
+}
+
+function closeWelcome() {
+  document.getElementById('welcomeScreen').style.display = "none";
+  localStorage.setItem('welcomeDone', '1');
+}
+
+if (wRoom) {
+  // لو دخل قبل كده واختار، متظهرش الترحيب تاني
+  const done = localStorage.getItem('welcomeDone');
+  const savedRoom = localStorage.getItem('guestRoom');
+  if (!(done === '1' && savedRoom === wRoom)) {
+    document.getElementById('welcomeScreen').style.display = "block";
+    document.getElementById('welcomeRoom').textContent = "Room " + wRoom;
+    localStorage.setItem('guestRoom', wRoom);
+    fetch(W_SCRIPT + "?room=" + wRoom)
+      .then(r => r.json())
+      .then(d => {
+        wNames = d.names || [];
+        const box = document.getElementById('welcomeNames');
+        box.innerHTML = "";
+        wNames.forEach(function(n) {
+          const b = document.createElement('button');
+          b.textContent = n;
+          b.style.cssText = "padding:12px 16px; border-radius:20px; border:none; background:white; color:#0a4d4d; font-weight:bold;";
+          b.onclick = function() { selectName(n); };
+          box.appendChild(b);
+        });
+      });
   }
 }
-
-function showNames(names) {
-  const guestBox = document.getElementById('guestBox');
-  const namesBox = document.getElementById('namesBox');
-  guestBox.style.display = "block";
-  document.getElementById('roomLabel').textContent = "Room " + roomParam;
-  namesBox.innerHTML = "";
-  names.forEach(function(n) {
-    const btn = document.createElement('button');
-    btn.textContent = n;
-    btn.style.cssText = "padding:8px 14px; border-radius:20px; border:none; background:white; color:#0a4d4d; font-weight:bold; cursor:pointer;";
-    if (n === selectedName) btn.style.background = "#ffd700";
-    btn.onclick = function() {
-      selectedName = n;
-      localStorage.setItem('guestName', n);
-      localStorage.setItem('guestRoom', roomParam);
-      document.querySelectorAll('#namesBox button').forEach(b => b.style.background = "white");
-      btn.style.background = "#ffd700";
-      updateGreeting();
-    };
-    namesBox.appendChild(btn);
-  });
-  updateGreeting();
-}
-
-if (roomParam) {
-  localStorage.setItem('guestRoom', roomParam);
-  fetch(SCRIPT_URL + "?room=" + roomParam)
-    .then(r => r.json())
-    .then(d => {
-      if (d.names && d.names.length > 0) {
-        if (d.names.length === 1) {
-          selectedName = d.names[0];
-          localStorage.setItem('guestName', selectedName);
-          showNames(d.names);
-        } else {
-          showNames(d.names);
-        }
-      }
-    })
-    .catch(e => console.log(e));
-}
-
-// لو الجيست غير اللغة من الأبليكيشن، التحية تتغير لوحدها
-const oldSetLang = window.setLang;
-document.addEventListener('click', function(e) {
-  const btn = e.target.closest('[data-lang]');
-  if (btn) {
-    currentLang = btn.getAttribute('data-lang');
-    localStorage.setItem('guestLang', currentLang);
-    updateGreeting();
-  }
-});
 </script>
 <main>
 <button id="note" hidden style="position:fixed;top:.6rem;left:1rem;right:1rem;z-index:9;background:var(--ac);color:var(--on)"></button>
