@@ -29,6 +29,7 @@ header b{flex:1;line-height:1.25}
 #ctl:has(button:nth-child(10)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #ctl:has(button:nth-child(10)) button{white-space:pre-line;min-height:6rem;line-height:1.35}
 #ctl:has(button:nth-child(10)) button::first-line{font-size:2rem;line-height:1.5}
+#pv[hidden]{display:none}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
@@ -109,7 +110,7 @@ if (wRoom) {
 <header><img src="logo.jpg" alt=""><b>Blue Lagoon Resort</b><span id="hr"></span></header>
 <nav><button data-l="it">Italiano</button><button data-l="en">English</button><button data-l="pl">Polski</button><button data-l="cs">Čeština</button></nav>
 <h3 id="ih"></h3><div class="row" id="info"></div><div class="b" id="panel" hidden style="max-width:100%;margin-top:.6rem"></div><h3 id="rh"></h3><div id="rep" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><div id="chat" aria-live="polite"></div>
-<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div class="row" id="fw" hidden style="margin-top:.6rem"><button id="cam" type="button" aria-label="Photo">📷</button><input type="file" id="ph" accept="image/*" hidden><input id="fi" maxlength="300"><button id="fb" class="go"></button></div><div id="pv" class="row" hidden style="margin-top:.6rem;align-items:center"><img id="pi" alt="" style="max-width:45%;border-radius:10px"><button id="ps" class="go" type="button">📤</button><button id="px" type="button">✕</button></div>
+<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div id="pv" hidden style="position:relative;width:max-content;max-width:60%;margin-top:.6rem"><img id="pi" alt="" style="display:block;max-width:100%;max-height:220px;border-radius:12px"><button id="px" type="button" aria-label="Remove photo" style="position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;line-height:32px">✕</button></div><div class="row" id="fw" hidden style="margin-top:.6rem"><button id="cam" type="button" aria-label="Photo">📷</button><input type="file" id="ph" accept="image/*" hidden><input id="fi" maxlength="300"><button id="fb" class="go"></button></div>
 <a id="rev" target="_blank" rel="noopener"></a>
 </main>
 <script>
@@ -205,11 +206,16 @@ async function poll(){
   $("cur").replaceChildren(...parts.filter(p=>p.id===data.id).flatMap(p=>p.msgs));
   alertNew(parts);
 }
+const postChat=async body=>{
+  try{return (await(await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({id:ids[ids.length-1],...body})})).json()).ok===true}catch(e){return false}
+};
 $("fb").onclick=async()=>{
-  const v=$("fi").value.trim();if(!v)return;$("fb").disabled=true;let ok=false;
-  try{ok=(await(await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({id:ids[ids.length-1],follow:v})})).json()).ok===true}catch(e){}
-  $("fb").disabled=false;
-  if(ok){$("fi").value="";poll()}else $("fb").textContent=CHAT[L][4];
+  const v=$("fi").value.trim();if(!v&&!pic)return;
+  $("fb").disabled=true;$("fb").textContent="⏳";let ok=true;
+  if(pic){ok=await postChat({photo:pic.split(",")[1]});if(ok)closePic()}
+  if(ok&&v){ok=await postChat({follow:v});if(ok)$("fi").value=""}
+  $("fb").disabled=false;$("fb").textContent=CHAT[L][ok?1:4];
+  if(ok)poll();
 };
 let pic="";
 const closePic=()=>{pic="";$("ph").value="";$("pv").hidden=true};
@@ -224,12 +230,6 @@ $("ph").onchange=()=>{
     pic=c.toDataURL("image/jpeg",.7);$("pi").src=pic;$("pv").hidden=false;URL.revokeObjectURL(im.src);
   };
   im.src=URL.createObjectURL(f);
-};
-$("ps").onclick=async()=>{
-  if(!pic)return;$("ps").disabled=true;$("ps").textContent="⏳";let ok=false;
-  try{ok=(await(await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({id:ids[ids.length-1],photo:pic.split(",")[1]})})).json()).ok===true}catch(e){}
-  $("ps").disabled=false;$("ps").textContent="📤";
-  if(ok){closePic();poll()}else alert(CHAT[L][4]);
 };
 setInterval(poll,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
