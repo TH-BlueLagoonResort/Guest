@@ -26,7 +26,8 @@ a{display:block;text-align:center;margin-top:1rem}
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body>
-  <!-- Welcome Screen - Simple -->
+  <style>[data-l]{display:none !important;}</style>
+<!-- Welcome Screen - Simple -->
 <div id="welcomeScreen" style="display:none; position:fixed; inset:0; z-index:9999; background:#0a4d4d; color:white; text-align:center; padding:20px; overflow-y:auto;">
   <img src="logo.jpg" style="width:120px; height:120px; object-fit:cover; border-radius:50%; margin:25px auto 10px; display:block; border:3px solid white;">
   <div style="font-size:22px; font-weight:bold;">BLUE LAGOON RESORT</div>
@@ -64,7 +65,6 @@ const wText = {
 function chooseLang(lang) {
   wLang = lang;
   localStorage.setItem('guestLang', lang);
-  // نحول الصفحة كلها للغة اللي اختارها
   applyLangToMainPage(lang);
   document.getElementById('stepLang').style.display = "none";
   document.getElementById('stepWelcome').style.display = "block";
@@ -74,22 +74,9 @@ function chooseLang(lang) {
 }
 
 function applyLangToMainPage(lang) {
-  // ندوس على زرار اللغة الأصلي بتاع الصفحة لو موجود، عشان كل حاجة تتحول
   setTimeout(function() {
-    const btn = document.querySelector('[data-lang="' + lang + '"]');
+    const btn = document.querySelector('[data-l="' + lang + '"]');
     if (btn) btn.click();
-    // نخفي زراير اللغة اللي جوه الصفحة عشان ميختارش تاني
-    const langButtons = document.querySelectorAll('[data-lang]');
-    langButtons.forEach(function(b) {
-      if (b.closest('div')) {
-        // نخفي الحاوية بتاعتهم لو كانت لوحدها
-      }
-    });
-    // نخفي أول حاوية فيها زراير اللغات جوه الصفحة الرئيسية
-    const allBtns = document.querySelectorAll('[data-lang]');
-    if (allBtns.length > 0 && allBtns[0].parentElement) {
-      allBtns[0].parentElement.style.display = "none";
-    }
   }, 300);
 }
 
@@ -105,7 +92,6 @@ if (wRoom) {
   document.getElementById('welcomeRoom').textContent = "Room " + wRoom;
   localStorage.setItem('guestRoom', wRoom);
 } else {
-  // لو فتح من غير QR، نطبق اللغة المحفوظة قبل كده
   const savedLang = localStorage.getItem('guestLang');
   if (savedLang) applyLangToMainPage(savedLang);
 }
