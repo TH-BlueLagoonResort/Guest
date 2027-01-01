@@ -199,7 +199,10 @@ async function poll(){
   const parts=ids.map(id=>{
     let lines=hist[id]?.lines||[];
     if(by[id]){lines=by[id].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
-    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");return bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me)});
+    const mine=getPics()[id]||[];let n=mine.length-lines.filter(x=>x.startsWith("النزيل: 📷")).length;
+    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");const el=bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me);
+      if(x.startsWith("النزيل: 📷")){const src=mine[n++];if(src){const i=new Image();i.src=src;i.style.cssText="display:block;max-width:220px;width:100%;border-radius:10px;margin-top:.4rem";el.append(i)}}
+      return el});
     return {id,msgs,all:[...(hist[id]?[bubble(hist[id].text,true)]:[]),...msgs]};
   });
   $("rep").replaceChildren(...parts.filter(p=>p.id!==data.id).flatMap(p=>p.all));
@@ -209,10 +212,17 @@ async function poll(){
 const postChat=async body=>{
   try{return (await(await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({id:ids[ids.length-1],...body})})).json()).ok===true}catch(e){return false}
 };
+const getPics=()=>{try{return JSON.parse(localStorage.getItem("guestPics"))||{}}catch(e){return {}}};
+const keepPic=(id,img)=>{
+  const k=Math.min(1,400/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+  c.width=img.naturalWidth*k;c.height=img.naturalHeight*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  const all=getPics();all[id]=[...(all[id]||[]),c.toDataURL("image/jpeg",.7)].slice(-10);
+  try{localStorage.setItem("guestPics",JSON.stringify(all))}catch(e){}
+};
 $("fb").onclick=async()=>{
   const v=$("fi").value.trim();if(!v&&!pic)return;
   $("fb").disabled=true;$("fb").textContent="⏳";let ok=true;
-  if(pic){ok=await postChat({photo:pic.split(",")[1]});if(ok)closePic()}
+  if(pic){ok=await postChat({photo:pic.split(",")[1]});if(ok){keepPic(ids[ids.length-1],$("pi"));closePic()}}
   if(ok&&v){ok=await postChat({follow:v});if(ok)$("fi").value=""}
   $("fb").disabled=false;$("fb").textContent=CHAT[L][ok?1:4];
   if(ok)poll();
