@@ -26,15 +26,14 @@ a{display:block;text-align:center;margin-top:1rem}
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body>
-  <!-- Welcome Screen -->
+  <!-- Welcome Screen - Simple -->
 <div id="welcomeScreen" style="display:none; position:fixed; inset:0; z-index:9999; background:#0a4d4d; color:white; text-align:center; padding:20px; overflow-y:auto;">
-  <img src="logo.jpg" alt="Blue Lagoon" style="width:120px; height:120px; object-fit:cover; border-radius:50%; margin:20px auto 10px; display:block; border:3px solid white;">
+  <img src="logo.jpg" style="width:120px; height:120px; object-fit:cover; border-radius:50%; margin:25px auto 10px; display:block; border:3px solid white;">
   <div style="font-size:22px; font-weight:bold;">BLUE LAGOON RESORT</div>
-  <div id="welcomeRoom" style="font-size:18px; margin:10px 0; opacity:0.9;"></div>
+  <div id="welcomeRoom" style="font-size:18px; margin:10px 0;"></div>
 
-  <!-- Step 1: Language -->
   <div id="stepLang">
-    <div style="margin:20px 0 10px;">Choose your language / Scegli la lingua</div>
+    <div style="margin:25px 0 12px; font-size:16px;">Choose your language</div>
     <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
       <button onclick="chooseLang('en')" style="padding:12px 18px; border-radius:12px; border:none; font-size:16px;">🇬🇧 English</button>
       <button onclick="chooseLang('it')" style="padding:12px 18px; border-radius:12px; border:none; font-size:16px;">🇮🇹 Italiano</button>
@@ -43,86 +42,72 @@ a{display:block;text-align:center;margin-top:1rem}
     </div>
   </div>
 
-  <!-- Step 2: Who -->
-  <div id="stepWho" style="display:none; margin-top:20px;">
-    <div id="whoText" style="font-size:18px; margin-bottom:12px;"></div>
-    <div id="welcomeNames" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;"></div>
-  </div>
-
-  <!-- Step 3: Welcome -->
-  <div id="stepWelcome" style="display:none; margin-top:25px;">
-    <div id="welcomeGreeting" style="font-size:24px; font-weight:bold;"></div>
-    <div id="welcomeWish" style="font-size:16px; margin:12px 0 20px; opacity:0.9;"></div>
-    <button id="continueBtn" onclick="closeWelcome()" style="padding:14px 30px; border-radius:25px; border:none; background:#ffd700; color:#0a4d4d; font-size:18px; font-weight:bold;">Continue →</button>
+  <div id="stepWelcome" style="display:none; margin-top:30px;">
+    <div id="welcomeGreeting" style="font-size:26px; font-weight:bold;"></div>
+    <div id="welcomeWish" style="font-size:16px; margin:14px 0 25px; opacity:0.9;"></div>
+    <button id="continueBtn" onclick="closeWelcome()" style="padding:14px 35px; border-radius:25px; border:none; background:#ffd700; color:#0a4d4d; font-size:18px; font-weight:bold;">Continue →</button>
   </div>
 </div>
 
 <script>
 const wParams = new URLSearchParams(window.location.search);
 const wRoom = wParams.get('room');
-const W_SCRIPT = "https://script.google.com/macros/s/AKfycbyYWBmeTAIYCOuQtOPDC5e_FzBDGw8wzBEqsKlVyMY9RzEX4f2eYf34kjtILuQux2qe/exec";
-let wNames = [];
-let wLang = "en";
-let wSelected = "";
+let wLang = localStorage.getItem('guestLang') || "en";
 
 const wText = {
-  en: { who: "Who is requesting?", welcome: "Welcome", wish: "Blue Lagoon wishes you a happy stay", cont: "Continue →" },
-  it: { who: "Chi sta richiedendo?", welcome: "Benvenuto", wish: "Blue Lagoon ti augura un felice soggiorno", cont: "Continua →" },
-  pl: { who: "Kto zamawia?", welcome: "Witaj", wish: "Blue Lagoon życzy Ci miłego pobytu", cont: "Dalej →" },
-  cs: { who: "Kdo žádá?", welcome: "Vítejte", wish: "Blue Lagoon Vám přeje příjemný pobyt", cont: "Pokračovat →" }
+  en: { welcome: "Welcome to Blue Lagoon", wish: "Blue Lagoon wishes you a happy stay", cont: "Continue →" },
+  it: { welcome: "Benvenuto al Blue Lagoon", wish: "Blue Lagoon ti augura un felice soggiorno", cont: "Continua →" },
+  pl: { welcome: "Witamy w Blue Lagoon", wish: "Blue Lagoon życzy Ci miłego pobytu", cont: "Dalej →" },
+  cs: { welcome: "Vítejte v Blue Lagoon", wish: "Blue Lagoon Vám přeje příjemný pobyt", cont: "Pokračovat →" }
 };
 
 function chooseLang(lang) {
   wLang = lang;
   localStorage.setItem('guestLang', lang);
+  // نحول الصفحة كلها للغة اللي اختارها
+  applyLangToMainPage(lang);
   document.getElementById('stepLang').style.display = "none";
-  const whoDiv = document.getElementById('stepWho');
-  whoDiv.style.display = "block";
-  document.getElementById('whoText').textContent = wText[lang].who;
-  // لو فيه اسم واحد بس، نعدي على طول للترحيب
-  if (wNames.length === 1) selectName(wNames[0]);
+  document.getElementById('stepWelcome').style.display = "block";
+  document.getElementById('welcomeGreeting').textContent = wText[lang].welcome;
+  document.getElementById('welcomeWish').textContent = wText[lang].wish;
+  document.getElementById('continueBtn').textContent = wText[lang].cont;
 }
 
-function selectName(name) {
-  wSelected = name;
-  localStorage.setItem('guestName', name);
-  localStorage.setItem('guestRoom', wRoom);
-  document.getElementById('stepWho').style.display = "none";
-  const wDiv = document.getElementById('stepWelcome');
-  wDiv.style.display = "block";
-  document.getElementById('welcomeGreeting').textContent = wText[wLang].welcome + ", " + name;
-  document.getElementById('welcomeWish').textContent = wText[wLang].wish;
-  document.getElementById('continueBtn').textContent = wText[wLang].cont;
+function applyLangToMainPage(lang) {
+  // ندوس على زرار اللغة الأصلي بتاع الصفحة لو موجود، عشان كل حاجة تتحول
+  setTimeout(function() {
+    const btn = document.querySelector('[data-lang="' + lang + '"]');
+    if (btn) btn.click();
+    // نخفي زراير اللغة اللي جوه الصفحة عشان ميختارش تاني
+    const langButtons = document.querySelectorAll('[data-lang]');
+    langButtons.forEach(function(b) {
+      if (b.closest('div')) {
+        // نخفي الحاوية بتاعتهم لو كانت لوحدها
+      }
+    });
+    // نخفي أول حاوية فيها زراير اللغات جوه الصفحة الرئيسية
+    const allBtns = document.querySelectorAll('[data-lang]');
+    if (allBtns.length > 0 && allBtns[0].parentElement) {
+      allBtns[0].parentElement.style.display = "none";
+    }
+  }, 300);
 }
 
 function closeWelcome() {
   document.getElementById('welcomeScreen').style.display = "none";
   localStorage.setItem('welcomeDone', '1');
+  if (wRoom) localStorage.setItem('guestRoom', wRoom);
+  applyLangToMainPage(wLang);
 }
 
 if (wRoom) {
-  // لو دخل قبل كده واختار، متظهرش الترحيب تاني
-  const done = localStorage.getItem('welcomeDone');
-  const savedRoom = localStorage.getItem('guestRoom');
-  if (!(done === '1' && savedRoom === wRoom)) {
-    document.getElementById('welcomeScreen').style.display = "block";
-    document.getElementById('welcomeRoom').textContent = "Room " + wRoom;
-    localStorage.setItem('guestRoom', wRoom);
-    fetch(W_SCRIPT + "?room=" + wRoom)
-      .then(r => r.json())
-      .then(d => {
-        wNames = d.names || [];
-        const box = document.getElementById('welcomeNames');
-        box.innerHTML = "";
-        wNames.forEach(function(n) {
-          const b = document.createElement('button');
-          b.textContent = n;
-          b.style.cssText = "padding:12px 16px; border-radius:20px; border:none; background:white; color:#0a4d4d; font-weight:bold;";
-          b.onclick = function() { selectName(n); };
-          box.appendChild(b);
-        });
-      });
-  }
+  document.getElementById('welcomeScreen').style.display = "block";
+  document.getElementById('welcomeRoom').textContent = "Room " + wRoom;
+  localStorage.setItem('guestRoom', wRoom);
+} else {
+  // لو فتح من غير QR، نطبق اللغة المحفوظة قبل كده
+  const savedLang = localStorage.getItem('guestLang');
+  if (savedLang) applyLangToMainPage(savedLang);
 }
 </script>
 <main>
@@ -237,7 +222,6 @@ async function send(){
   if(!data.id){data.id=crypto.randomUUID();ids=[...ids,data.id].slice(-10);try{localStorage.setItem(KEY,JSON.stringify(ids))}catch(e){}}
   const h={it:["Nuova richiesta","Camera","Tipo"],en:["New request","Room","Type"],pl:["Nowe zgłoszenie","Pokój","Rodzaj"],cs:["Nový požadavek","Pokoj","Typ"]}[L];
   const kind=T[L].c[TYPES.indexOf(data.type)].replace(/^\S+\s/,"");
-  window.open("https://wa.me/201220350634?text="+encodeURIComponent(h[0]+"\n"+h[1]+": "+data.room+"\n"+h[2]+": "+kind+(data.safe?" - "+SAFE[L][data.safe]:"")+"\n"+data.msg),"_blank");
   const t=T[L],me=run,w=say(t.wait);let ok=false;
   try{const r=await fetch(URL_API,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...data,lang:L,gid:GID,type:data.type+(data.safe?[""," (مفتوحة)"," (مقفولة)"][data.safe]:"")})});ok=(await r.json()).ok===true}catch(e){}
   if(ok){const h=saved();h[data.id]={text:new Date().toLocaleDateString("it-IT")+" · "+data.room+" · "+T[L].c[TYPES.indexOf(data.type)]+"\n"+data.msg,lines:[]};keep(h);poll()}
