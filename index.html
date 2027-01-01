@@ -109,7 +109,7 @@ if (wRoom) {
 <header><img src="logo.jpg" alt=""><b>Blue Lagoon Resort</b><span id="hr"></span></header>
 <nav><button data-l="it">Italiano</button><button data-l="en">English</button><button data-l="pl">Polski</button><button data-l="cs">Čeština</button></nav>
 <h3 id="ih"></h3><div class="row" id="info"></div><div class="b" id="panel" hidden style="max-width:100%;margin-top:.6rem"></div><h3 id="rh"></h3><div id="rep" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><div id="chat" aria-live="polite"></div>
-<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div class="row" id="fw" hidden style="margin-top:.6rem"><input id="fi" maxlength="300"><button id="fb" class="go"></button></div>
+<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div class="row" id="fw" hidden style="margin-top:.6rem"><button id="cam" type="button" aria-label="Photo">📷</button><input type="file" id="ph" accept="image/*" hidden><input id="fi" maxlength="300"><button id="fb" class="go"></button></div><div id="pv" class="row" hidden style="margin-top:.6rem;align-items:center"><img id="pi" alt="" style="max-width:45%;border-radius:10px"><button id="ps" class="go" type="button">📤</button><button id="px" type="button">✕</button></div>
 <a id="rev" target="_blank" rel="noopener"></a>
 </main>
 <script>
@@ -198,7 +198,7 @@ async function poll(){
   const parts=ids.map(id=>{
     let lines=hist[id]?.lines||[];
     if(by[id]){lines=by[id].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
-    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");return bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2),me)});
+    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");return bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me)});
     return {id,msgs,all:[...(hist[id]?[bubble(hist[id].text,true)]:[]),...msgs]};
   });
   $("rep").replaceChildren(...parts.filter(p=>p.id!==data.id).flatMap(p=>p.all));
@@ -210,6 +210,26 @@ $("fb").onclick=async()=>{
   try{ok=(await(await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({id:ids[ids.length-1],follow:v})})).json()).ok===true}catch(e){}
   $("fb").disabled=false;
   if(ok){$("fi").value="";poll()}else $("fb").textContent=CHAT[L][4];
+};
+let pic="";
+const closePic=()=>{pic="";$("ph").value="";$("pv").hidden=true};
+$("cam").onclick=()=>$("ph").click();
+$("px").onclick=closePic;
+$("ph").onchange=()=>{
+  const f=$("ph").files[0];if(!f)return;
+  const im=new Image();
+  im.onload=()=>{
+    const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    pic=c.toDataURL("image/jpeg",.7);$("pi").src=pic;$("pv").hidden=false;URL.revokeObjectURL(im.src);
+  };
+  im.src=URL.createObjectURL(f);
+};
+$("ps").onclick=async()=>{
+  if(!pic)return;$("ps").disabled=true;$("ps").textContent="⏳";let ok=false;
+  try{ok=(await(await fetch(URL_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({id:ids[ids.length-1],photo:pic.split(",")[1]})})).json()).ok===true}catch(e){}
+  $("ps").disabled=false;$("ps").textContent="📤";
+  if(ok){closePic();poll()}else alert(CHAT[L][4]);
 };
 setInterval(poll,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
