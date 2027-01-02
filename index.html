@@ -261,5 +261,12 @@ start();
   <script>
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
   </script>
+<style>#rev{display:none!important}.ic{width:1.3em;height:1.3em;vertical-align:middle;margin-right:.35em}#ctl:has(button:nth-child(10)) .ic{display:block;width:2.8rem;height:2.8rem;margin:0 auto .3rem}</style>
+<script>
+(()=>{const ICONS={"🛁":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%20stroke%3D%22%23222%22%20stroke-width%3D%222%22%3E%3Crect%20x%3D%224%22%20y%3D%2227%22%20width%3D%2240%22%20height%3D%2213%22%20rx%3D%226%22%20fill%3D%22%23f2bd4f%22/%3E%3Crect%20x%3D%226%22%20y%3D%2213%22%20width%3D%2236%22%20height%3D%2214%22%20rx%3D%226%22%20fill%3D%22%237d2f7a%22/%3E%3Cpath%20d%3D%22M14%2013v14M20%2013v14M12%2027v13M18%2027v13%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.7%22/%3E%3C/svg%3E","🔐":"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cpath%20d%3D%22M10%2040h6v5h-6zM32%2040h6v5h-6z%22%20fill%3D%22%23222%22/%3E%3Crect%20x%3D%224%22%20y%3D%225%22%20width%3D%2240%22%20height%3D%2236%22%20rx%3D%226%22%20fill%3D%22%238a96a3%22%20stroke%3D%22%23222%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2211%22%20width%3D%2228%22%20height%3D%2224%22%20rx%3D%223%22%20fill%3D%22%23aab5c0%22%20stroke%3D%22%23222%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2223%22%20r%3D%227%22%20fill%3D%22%23eee%22%20stroke%3D%22%23222%22%20stroke-width%3D%222.5%22/%3E%3Cpath%20d%3D%22M24%2016v14M17%2023h14%22%20stroke%3D%22%23222%22%20stroke-width%3D%222%22/%3E%3C/svg%3E"};
+const swap=()=>document.querySelectorAll("button").forEach(b=>{const t=b.firstChild;if(!t||t.nodeType!==3)return;
+  for(const e in ICONS)if(t.data.startsWith(e)){t.data=t.data.slice(e.length).trim();const i=new Image();i.src=ICONS[e];i.alt="";i.className="ic";b.prepend(i)}});
+new MutationObserver(swap).observe(document.body,{childList:true,subtree:true});swap()})();
+</script>
 </body>
 </html>
