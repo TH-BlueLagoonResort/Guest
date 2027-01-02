@@ -302,32 +302,47 @@ new MutationObserver(swap).observe(document.body,{childList:true,subtree:true});
 <style>#vr[hidden]{display:none}#vt{color:#d33;font-weight:bold}</style>
 <script>
 const getVoices=()=>{try{return JSON.parse(localStorage.getItem("guestVoices"))||{}}catch(e){return {}}};
-(()=>{let mr=null,chunks=[],timer,sec=0,saved=null;
-const show=()=>$("vt").textContent="🔴 "+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
+(()=>{let mr=null,chunks=[],timer,sec=0,saved=null,held=false,busy=false,x0=0,y0=0;
+const vr=$("vr"),mic=$("mic"),vt=$("vt");
+const TXT={it:["‹ Scorri per annullare","Tenga premuto per registrare","Consenta il microfono nel browser."],en:["‹ Slide to cancel","Hold to record","Please allow the microphone."],pl:["‹ Przesuń, aby anulować","Przytrzymaj, aby nagrać","Zezwól na mikrofon."],cs:["‹ Přejetím zrušíte","Podržte pro nahrávání","Povolte mikrofon."]};
+const hint=document.createElement("span");hint.id="vh";vr.append(hint);vr.prepend($("vx"));
+const show=()=>vt.textContent="🔴 "+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
 const stop=()=>new Promise(done=>{clearInterval(timer);if(!mr||mr.state==="inactive")return done(saved);
   mr.onstop=()=>{mr.stream.getTracks().forEach(t=>t.stop());saved=new Blob(chunks,{type:mr.mimeType});done(saved)};mr.stop()});
-const reset=()=>{mr=null;saved=null;$("vr").hidden=true;$("mic").disabled=false};
-$("mic").onclick=async()=>{
-  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
-    chunks=[];sec=0;mr=new MediaRecorder(st,{audioBitsPerSecond:24000});mr.ondataavailable=e=>chunks.push(e.data);mr.start();
-    $("mic").disabled=true;$("vr").hidden=false;show();
-    timer=setInterval(()=>{sec++;show();if(sec>=60)stop()},1000);
-  }catch(e){alert("🎤 ✕ — "+({it:"Consenta il microfono nel browser.",en:"Please allow the microphone in your browser.",pl:"Zezwól na mikrofon w przeglądarce.",cs:"Povolte v prohlížeči mikrofon."}[L]))}
-};
-$("vx").onclick=async()=>{await stop();reset()};
-const old=$("fb").onclick;
-$("fb").onclick=async()=>{
-  if(!mr)return old();
-  const blob=await stop();$("fb").disabled=true;$("fb").textContent="⏳";
+const reset=()=>{clearInterval(timer);mr=null;saved=null;held=false;vr.hidden=true;vr.dataset.lock="";mic.classList.remove("hold")};
+const cancel=async()=>{held=false;await stop();reset()};
+const lock=()=>{held=false;mic.classList.remove("hold");vr.dataset.lock="1"};
+const send=async()=>{
+  if(busy)return;busy=true;held=false;
+  const blob=await stop();$("fb").textContent="⏳";vr.dataset.lock="1";mic.classList.remove("hold");
   const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});
   const id=ids[ids.length-1];
   const ok=await postChat({voice:url.slice(url.lastIndexOf(",")+1),mime:blob.type.split(";")[0]});
-  $("fb").disabled=false;$("fb").textContent=CHAT[L][ok?1:4];
+  busy=false;$("fb").textContent=CHAT[L][ok?1:4];
   if(!ok)return;
   const all=getVoices();all[id]=[...(all[id]||[]),url].slice(-5);
   try{localStorage.setItem("guestVoices",JSON.stringify(all))}catch(e){}
   reset();poll();
 };
+mic.oncontextmenu=e=>e.preventDefault();
+mic.onpointerdown=async e=>{
+  e.preventDefault();if(mr||held)return;
+  held=true;x0=e.clientX;y0=e.clientY;mic.setPointerCapture(e.pointerId);
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(!held){st.getTracks().forEach(t=>t.stop());return}
+    chunks=[];sec=0;mr=new MediaRecorder(st,{audioBitsPerSecond:24000});mr.ondataavailable=ev=>chunks.push(ev.data);mr.start();
+    mic.classList.add("hold");hint.textContent=TXT[L][0];vr.hidden=false;show();
+    timer=setInterval(()=>{sec++;show();if(sec>=60){lock();stop()}},1000);
+  }catch(err){held=false;alert(TXT[L][2])}
+};
+mic.onpointermove=e=>{if(!held||!mr)return;
+  if(e.clientY-y0<-60)lock();else if(e.clientX-x0<-90)cancel()};
+mic.onpointerup=()=>{if(!held)return;held=false;if(!mr)return;
+  if(sec<1){cancel();const i=$("fi"),p=i.placeholder;i.placeholder=TXT[L][1];setTimeout(()=>i.placeholder=p,2000)}else send()};
+mic.onpointercancel=()=>{if(held)cancel()};
+$("vx").onclick=cancel;
+const old=$("fb").onclick;
+$("fb").onclick=()=>mr?send():old();
 })();
 </script>
 <style id="lux">
@@ -342,6 +357,17 @@ main #ctl:has(button:nth-child(10)) button::first-line{font-size:1.45rem;line-he
 main #ctl:has(button:nth-child(10)) .ic{width:1.9rem;height:1.9rem;margin:0 auto .15rem}
 </style>
 <style id="wa">
+main #fw:has(#vr:not([hidden])) .pill{display:none}
+main #vr{flex:1;min-width:0;margin:0;display:flex;flex-wrap:nowrap;align-items:center;gap:.6rem;background:var(--card);border:1px solid var(--ln);border-radius:2rem;min-height:3.1rem;padding:0 .8rem}
+main #vr[hidden]{display:none}
+main #vr #vh{margin-inline-start:auto;font-size:.8rem;opacity:.7;white-space:nowrap}
+main #vr #vx{display:none;border:0;background:transparent;font-size:0;padding:.4rem}
+main #vr #vx::after{content:"🗑";font-size:1.25rem}
+main #vr[data-lock="1"] #vx{display:block}
+main #vr[data-lock="1"] #vh{display:none}
+main #mic{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;transition:transform .15s}
+main #mic.hold{transform:scale(1.35)}
+main #mic.hold::before{content:"🔒 ↑";position:absolute;bottom:130%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.75rem;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:1rem;padding:.4rem .5rem}
 main #fw{display:flex;flex-wrap:nowrap;align-items:center;gap:.5rem;margin-top:.6rem}
 main #fw[hidden]{display:none}
 main .pill{flex:1;min-width:0;display:flex;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:2rem;padding:0 .35rem 0 .4rem;min-height:3.1rem}
@@ -357,10 +383,10 @@ main #fw:not(.send)>#fb,main #fw.send>#mic{display:none}
 </style>
 <script>
 (()=>{const pill=document.createElement("div");pill.className="pill";
-$("fi").before(pill);pill.append($("cam"),$("fi"));$("fw").append($("mic"),$("fb"));
+$("fi").before(pill);pill.append($("cam"),$("fi"));$("fw").append($("vr"),$("mic"),$("fb"));
 const sync=()=>{const t=$("fb").textContent,s=t==="⏳"?"wait":t===CHAT[L][4]?"fail":"";
   if($("fb").dataset.s!==s)$("fb").dataset.s=s;
-  $("fw").classList.toggle("send",!!$("fi").value.trim()||!$("pv").hidden||!$("vr").hidden||!!s)};
+  $("fw").classList.toggle("send",!!$("fi").value.trim()||!$("pv").hidden||$("vr").dataset.lock==="1"||!!s)};
 $("fi").addEventListener("input",()=>{if($("fb").textContent===CHAT[L][4])$("fb").textContent=CHAT[L][1];sync()});
 const mo=new MutationObserver(sync);
 mo.observe($("fb"),{childList:true});mo.observe($("pv"),{attributes:true});mo.observe($("vr"),{attributes:true});sync()})();
