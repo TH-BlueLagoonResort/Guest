@@ -30,6 +30,10 @@ header b{flex:1;line-height:1.25}
 #ctl:has(button:nth-child(10)) button{white-space:pre-line;min-height:6rem;line-height:1.35}
 #ctl:has(button:nth-child(10)) button::first-line{font-size:2rem;line-height:1.5}
 #pv[hidden]{display:none}
+.vp{display:flex;align-items:center;gap:.5rem;width:13.5rem;max-width:100%}
+.vp button{border:0;background:transparent;color:inherit;padding:.2rem;width:2rem;font-size:1.1rem}
+.wave{flex:1;display:flex;align-items:center;gap:2px;height:1.7rem}
+.wave i{flex:1;background:currentColor;border-radius:2px;opacity:.4}
 .tm{display:block;text-align:end;font-size:.68rem;opacity:.7;margin-top:.15rem}
 .day{align-self:center;font-size:.75rem;padding:.2rem .8rem;border-radius:.6rem;background:var(--card);border:1px solid var(--ln)}
 #cur{display:flex;flex-direction:column;gap:.6rem}
@@ -196,6 +200,21 @@ function addDays(box){
     el.before(d);
   });
 }
+var players={};
+function player(src){
+  if(players[src])return players[src];
+  const a=new Audio(),box=document.createElement("div"),b=document.createElement("button"),w=document.createElement("div"),t=document.createElement("small");
+  box.className="vp";w.className="wave";b.type="button";b.textContent="▶";let dur=0;
+  const bars=Array.from({length:28},(_,i)=>{const e=document.createElement("i");e.style.height=(25+(i*37+src.length)%75)+"%";w.append(e);return e});
+  const fmt=x=>Math.floor(x/60)+":"+String(Math.floor(x%60)).padStart(2,"0");
+  const draw=()=>{const k=dur?a.currentTime/dur:0;bars.forEach((e,i)=>e.style.opacity=i/28<k?1:.4);t.textContent=fmt(a.paused&&!a.currentTime?dur:a.currentTime)};
+  a.onloadedmetadata=()=>{if(a.duration===Infinity){a.ondurationchange=()=>{if(a.duration!==Infinity){a.ondurationchange=null;dur=a.duration;a.currentTime=0;draw()}};a.currentTime=1e9}else{dur=a.duration;draw()}};
+  a.ontimeupdate=()=>{if(dur)draw()};a.onpause=a.onplay=()=>b.textContent=a.paused?"▶":"❚❚";
+  a.onended=()=>{a.currentTime=0;draw()};
+  b.onclick=()=>a.paused?a.play():a.pause();
+  w.onclick=e=>{const r=w.getBoundingClientRect();if(dur)a.currentTime=(e.clientX-r.left)/r.width*dur};
+  a.src=src;t.textContent="0:00";box.append(b,w,t);return players[src]=box;
+}
 function keep(h){try{localStorage.setItem("guestHist",JSON.stringify(h))}catch(e){}}
 let audio;
 // المتصفح مايسمحش بالصوت غير بعد أول لمسة من النزيل
@@ -228,9 +247,9 @@ async function poll(){
     if(by[id]){lines=by[id].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
     const mine=getPics()[id]||[];let n=mine.length-lines.filter(x=>x.startsWith("النزيل: 📷")).length;
     const myV=getVoices()[id]||[];let m=myV.length-lines.filter(x=>x.startsWith("النزيل: 🎤")).length;
-    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");const tm=x.match(/ ⏱(\d{4}-\d\d-\d\d \d\d:\d\d)$/);if(tm)x=x.slice(0,tm.index);const el=bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me);
-      if(x.startsWith("النزيل: 📷")){const src=mine[n++];if(src){const i=new Image();i.src=src;i.style.cssText="display:block;max-width:220px;width:100%;border-radius:10px;margin-top:.4rem";el.append(i)}}
-      if(x.startsWith("النزيل: 🎤")){const src=myV[m++];if(src){const a=document.createElement("audio");a.controls=true;a.src=src;a.style.cssText="display:block;width:220px;max-width:100%;margin-top:.4rem";el.append(a)}}
+    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");const tm=x.match(/ ⏱(\d{4}-\d\d-\d\d \d\d:\d\d)$/);if(tm)x=x.slice(0,tm.index);const el=bubble(x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me);
+      if(x.startsWith("النزيل: 📷")){const src=mine[n++];if(src){el.firstChild.textContent="";const i=new Image();i.src=src;i.style.cssText="display:block;max-width:220px;width:100%;border-radius:10px;margin-top:.4rem";el.append(i)}}
+      if(x.startsWith("النزيل: 🎤")){const src=myV[m++];if(src){el.firstChild.textContent="";el.append(player(src))}}
       if(tm)stampEl(el,tm[1]);
       return el});
     return {id,msgs,all:[...(hist[id]?[headBubble(bubble(hist[id].text,true),hist[id])]:[]),...msgs]};
