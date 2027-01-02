@@ -30,6 +30,9 @@ header b{flex:1;line-height:1.25}
 #ctl:has(button:nth-child(10)) button{white-space:pre-line;min-height:6rem;line-height:1.35}
 #ctl:has(button:nth-child(10)) button::first-line{font-size:2rem;line-height:1.5}
 #pv[hidden]{display:none}
+.tm{display:block;text-align:end;font-size:.68rem;opacity:.7;margin-top:.15rem}
+.day{align-self:center;font-size:.75rem;padding:.2rem .8rem;border-radius:.6rem;background:var(--card);border:1px solid var(--ln)}
+#cur{display:flex;flex-direction:column;gap:.6rem}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
@@ -110,7 +113,7 @@ if (wRoom) {
 <header><img src="logo.jpg" alt=""><b>Blue Lagoon Resort</b><span id="hr"></span></header>
 <nav><button data-l="it">Italiano</button><button data-l="en">English</button><button data-l="pl">Polski</button><button data-l="cs">Čeština</button></nav>
 <h3 id="ih"></h3><div class="row" id="info"></div><div class="b" id="panel" hidden style="max-width:100%;margin-top:.6rem"></div><h3 id="rh"></h3><div id="rep" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><div id="chat" aria-live="polite"></div>
-<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div id="pv" hidden style="position:relative;width:max-content;max-width:60%;margin-top:.6rem"><img id="pi" alt="" style="display:block;max-width:100%;max-height:220px;border-radius:12px"><button id="px" type="button" aria-label="Remove photo" style="position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;line-height:32px">✕</button></div><div id="vr" class="row" style="align-items:center;margin-top:.6rem" hidden><span id="vt"></span><button id="vx" type="button" aria-label="Cancel">✕</button></div><div class="row" id="fw" hidden style="margin-top:.6rem"><button id="cam" type="button" aria-label="Photo">📷</button><button id="mic" type="button" aria-label="Voice">🎤</button><input type="file" id="ph" accept="image/*" hidden><input id="fi" maxlength="300"><button id="fb" class="go"></button></div>
+<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div id="pv" hidden style="position:relative;width:max-content;max-width:60%;margin-top:.6rem"><img id="pi" alt="" style="display:block;max-width:100%;max-height:220px;border-radius:12px"><button id="px" type="button" aria-label="Remove photo" style="position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;line-height:32px">✕</button></div><div id="vr" class="row" style="align-items:center;margin-top:.6rem" hidden><span id="vt"></span><button id="vx" type="button" aria-label="Cancel">✕</button></div><div class="row" id="fw" hidden style="margin-top:.6rem"><button id="cam" type="button" aria-label="Photo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" style="display:block"><path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button id="mic" type="button" aria-label="Voice"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" style="display:block;margin:auto"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><input type="file" id="ph" accept="image/*" hidden><input id="fi" maxlength="300"><button id="fb" class="go"></button></div>
 <a id="rev" target="_blank" rel="noopener"></a>
 </main>
 <script>
@@ -130,7 +133,8 @@ const INFO={it:["ℹ️ Informazioni","🛎️ Richieste","🍽️ Orari ristora
 function info(){
   const I=INFO[L],p=$("panel");p.hidden=true;$("ih").textContent=I[0];$("rh").textContent=I[1];
   $("info").replaceChildren(...[2,3,4].map(n=>btn(I[n],()=>{
-    p.hidden=false;p.replaceChildren();
+    if(!p.hidden&&p.dataset.n==n){p.hidden=true;return}
+    p.dataset.n=n;p.hidden=false;p.replaceChildren();
     if(n===3){const m=new Image();m.src=MAP;m.onclick=()=>{m.style.width=m.style.width==="100%"?"250%":"100%"};p.style.overflow="auto";m.alt=I[n];m.style.width="100%";m.onerror=()=>{p.textContent=I[5]};p.append(m)}
     else p.textContent=(n===2?HOURS:SAFEHELP)[L]||I[5];
   })));
@@ -169,6 +173,29 @@ $("pn").onclick=async()=>{try{await window.OneSignal.Notifications.requestPermis
 let ids=[];try{ids=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const CHAT={it:["Scriva alla reception…","Invia","Lei","Reception","Non inviato","🔔 Nuova risposta dalla reception","Lasci aperta questa pagina per ricevere le risposte.","🔔 Attiva le notifiche delle risposte"],en:["Write to reception…","Send","You","Reception","Not sent","🔔 New reply from reception","Keep this page open to get replies.","🔔 Turn on reply notifications"],pl:["Napisz do recepcji…","Wyślij","Pan/Pani","Recepcja","Nie wysłano","🔔 Nowa odpowiedź z recepcji","Proszę zostawić tę stronę otwartą, aby otrzymać odpowiedź.","🔔 Włącz powiadomienia o odpowiedziach"],cs:["Napište na recepci…","Odeslat","Vy","Recepce","Neodesláno","🔔 Nová odpověď z recepce","Nechte tuto stránku otevřenou, abyste dostali odpověď.","🔔 Zapnout upozornění na odpovědi"]};
 function saved(){try{return JSON.parse(localStorage.getItem("guestHist"))||{}}catch(e){return {}}}
+const pad=n=>String(n).padStart(2,"0");
+const dayKey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const nowStamp=()=>{const d=new Date();return dayKey(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+function stampEl(el,t){
+  el.dataset.day=t.slice(0,10);
+  const h=+t.slice(11,13),s=document.createElement("span");s.className="tm";
+  s.textContent=(h%12||12)+":"+t.slice(14,16)+(h<12?" AM":" PM");el.append(s);
+}
+function headBubble(el,r){
+  if(r.t)stampEl(el,r.t);
+  else{const m=r.text.match(/^(\d+)\/(\d+)\/(\d{4})/);if(m)el.dataset.day=m[3]+"-"+pad(m[2])+"-"+pad(m[1])}
+  return el;
+}
+function addDays(box){
+  let last="";const today=new Date(),y=new Date(Date.now()-864e5);
+  [...document.getElementById(box).children].forEach(el=>{
+    const k=el.dataset.day;if(!k||k===last)return;last=k;
+    const d=document.createElement("div");d.className="day";
+    const W={it:["Oggi","Ieri"],en:["Today","Yesterday"],pl:["Dzisiaj","Wczoraj"],cs:["Dnes","Včera"]}[L];
+    d.textContent=k===dayKey(today)?W[0]:k===dayKey(y)?W[1]:k.split("-").reverse().join("/");
+    el.before(d);
+  });
+}
 function keep(h){try{localStorage.setItem("guestHist",JSON.stringify(h))}catch(e){}}
 let audio;
 // المتصفح مايسمحش بالصوت غير بعد أول لمسة من النزيل
@@ -201,14 +228,16 @@ async function poll(){
     if(by[id]){lines=by[id].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
     const mine=getPics()[id]||[];let n=mine.length-lines.filter(x=>x.startsWith("النزيل: 📷")).length;
     const myV=getVoices()[id]||[];let m=myV.length-lines.filter(x=>x.startsWith("النزيل: 🎤")).length;
-    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");const el=bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me);
+    const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");const tm=x.match(/ ⏱(\d{4}-\d\d-\d\d \d\d:\d\d)$/);if(tm)x=x.slice(0,tm.index);const el=bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me);
       if(x.startsWith("النزيل: 📷")){const src=mine[n++];if(src){const i=new Image();i.src=src;i.style.cssText="display:block;max-width:220px;width:100%;border-radius:10px;margin-top:.4rem";el.append(i)}}
       if(x.startsWith("النزيل: 🎤")){const src=myV[m++];if(src){const a=document.createElement("audio");a.controls=true;a.src=src;a.style.cssText="display:block;width:220px;max-width:100%;margin-top:.4rem";el.append(a)}}
+      if(tm)stampEl(el,tm[1]);
       return el});
-    return {id,msgs,all:[...(hist[id]?[bubble(hist[id].text,true)]:[]),...msgs]};
+    return {id,msgs,all:[...(hist[id]?[headBubble(bubble(hist[id].text,true),hist[id])]:[]),...msgs]};
   });
   $("rep").replaceChildren(...parts.filter(p=>p.id!==data.id).flatMap(p=>p.all));
   $("cur").replaceChildren(...parts.filter(p=>p.id===data.id).flatMap(p=>p.msgs));
+  addDays("rep");addDays("cur");
   alertNew(parts);
 }
 const postChat=async body=>{
@@ -252,7 +281,7 @@ async function send(){
   const kind=T[L].c[TYPES.indexOf(data.type)].replace(/^\S+\s/,"");
   const t=T[L],me=run,w=say(t.wait);let ok=false;
   try{const r=await fetch(URL_API,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...data,lang:L,gid:GID,type:data.type+(data.safe?[""," (مفتوحة)"," (مقفولة)"][data.safe]:"")})});ok=(await r.json()).ok===true}catch(e){}
-  if(ok){const h=saved();h[data.id]={text:new Date().toLocaleDateString("it-IT")+" · "+data.room+" · "+T[L].c[TYPES.indexOf(data.type)]+"\n"+data.msg,lines:[]};keep(h);poll()}
+  if(ok){const h=saved();h[data.id]={t:nowStamp(),text:new Date().toLocaleDateString("it-IT")+" · "+data.room+" · "+T[L].c[TYPES.indexOf(data.type)]+"\n"+data.msg,lines:[]};keep(h);poll()}
   if(me!==run)return;
   w.textContent=ok?(data.type==="تليفون الغرفة"?t.ok.split("\n\n")[0]:t.ok):t.no;
   $("ctl").replaceChildren(...ok?[btn(t.again,start,"go")]:[btn(t.send,()=>{w.remove();$("ctl").replaceChildren();send()},"go")]);
@@ -300,6 +329,41 @@ $("fb").onclick=async()=>{
   reset();poll();
 };
 })();
+</script>
+<style id="lux">
+body{background:#0b1526}
+main{--bg:#0b1526;--card:#14233b;--tx:#f3ead7;--ac:#c9a45c;--on:#0b1526;--ln:#3d4a5f;color:var(--tx);color-scheme:dark}
+main header{background:#081020;border-bottom:1px solid #c9a45c}
+main header b{color:#e3c27a;letter-spacing:.5px}
+main h2,main h3{color:#e3c27a}
+main #ctl:has(button:nth-child(10)){grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+main #ctl:has(button:nth-child(10)) button{min-height:4.4rem;padding:.35rem .2rem;font-size:.78rem;line-height:1.2;border-color:#8c7443;background:linear-gradient(160deg,#1a2d4a,#101d33)}
+main #ctl:has(button:nth-child(10)) button::first-line{font-size:1.45rem;line-height:1.5}
+main #ctl:has(button:nth-child(10)) .ic{width:1.9rem;height:1.9rem;margin:0 auto .15rem}
+</style>
+<style id="wa">
+main #fw{display:flex;flex-wrap:nowrap;align-items:center;gap:.5rem;margin-top:.6rem}
+main #fw[hidden]{display:none}
+main .pill{flex:1;min-width:0;display:flex;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:2rem;padding:0 .35rem 0 .4rem;min-height:3.1rem}
+main .pill #fi{flex:1;min-width:0;border:0;background:transparent;outline:0}
+main .pill #cam{border:0;border-radius:0;border-right:1px solid #8c7443;margin-right:.3rem;background:transparent;padding:.4rem .6rem;font-size:1.25rem}
+main #fw>#mic,main #fw>#fb{flex:none;width:3.1rem;height:3.1rem;padding:0;border-radius:50%;background:var(--ac);color:var(--on);border:0}
+main #fw>#mic{font-size:1.35rem}
+main #fw>#fb{font-size:0}
+main #fw>#fb::after{content:"➤";font-size:1.3rem}
+main #fw>#fb[data-s="wait"]::after{content:"⏳"}
+main #fw>#fb[data-s="fail"]::after{content:"⚠️"}
+main #fw:not(.send)>#fb,main #fw.send>#mic{display:none}
+</style>
+<script>
+(()=>{const pill=document.createElement("div");pill.className="pill";
+$("fi").before(pill);pill.append($("cam"),$("fi"));$("fw").append($("mic"),$("fb"));
+const sync=()=>{const t=$("fb").textContent,s=t==="⏳"?"wait":t===CHAT[L][4]?"fail":"";
+  if($("fb").dataset.s!==s)$("fb").dataset.s=s;
+  $("fw").classList.toggle("send",!!$("fi").value.trim()||!$("pv").hidden||!$("vr").hidden||!!s)};
+$("fi").addEventListener("input",()=>{if($("fb").textContent===CHAT[L][4])$("fb").textContent=CHAT[L][1];sync()});
+const mo=new MutationObserver(sync);
+mo.observe($("fb"),{childList:true});mo.observe($("pv"),{attributes:true});mo.observe($("vr"),{attributes:true});sync()})();
 </script>
 </body>
 </html>
