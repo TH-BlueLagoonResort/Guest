@@ -110,7 +110,7 @@ if (wRoom) {
 <header><img src="logo.jpg" alt=""><b>Blue Lagoon Resort</b><span id="hr"></span></header>
 <nav><button data-l="it">Italiano</button><button data-l="en">English</button><button data-l="pl">Polski</button><button data-l="cs">Čeština</button></nav>
 <h3 id="ih"></h3><div class="row" id="info"></div><div class="b" id="panel" hidden style="max-width:100%;margin-top:.6rem"></div><h3 id="rh"></h3><div id="rep" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><div id="chat" aria-live="polite"></div>
-<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div id="pv" hidden style="position:relative;width:max-content;max-width:60%;margin-top:.6rem"><img id="pi" alt="" style="display:block;max-width:100%;max-height:220px;border-radius:12px"><button id="px" type="button" aria-label="Remove photo" style="position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;line-height:32px">✕</button></div><div class="row" id="fw" hidden style="margin-top:.6rem"><button id="cam" type="button" aria-label="Photo">📷</button><input type="file" id="ph" accept="image/*" hidden><input id="fi" maxlength="300"><button id="fb" class="go"></button></div>
+<div class="row" id="ctl"></div><div id="cur" aria-live="polite" style="display:flex;flex-direction:column;gap:.6rem;margin-top:1rem"></div><p id="hint" hidden></p><button id="pn" class="go" hidden></button><div id="pv" hidden style="position:relative;width:max-content;max-width:60%;margin-top:.6rem"><img id="pi" alt="" style="display:block;max-width:100%;max-height:220px;border-radius:12px"><button id="px" type="button" aria-label="Remove photo" style="position:absolute;top:6px;right:6px;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;line-height:32px">✕</button></div><div id="vr" class="row" style="align-items:center;margin-top:.6rem" hidden><span id="vt"></span><button id="vx" type="button" aria-label="Cancel">✕</button></div><div class="row" id="fw" hidden style="margin-top:.6rem"><button id="cam" type="button" aria-label="Photo">📷</button><button id="mic" type="button" aria-label="Voice">🎤</button><input type="file" id="ph" accept="image/*" hidden><input id="fi" maxlength="300"><button id="fb" class="go"></button></div>
 <a id="rev" target="_blank" rel="noopener"></a>
 </main>
 <script>
@@ -200,8 +200,10 @@ async function poll(){
     let lines=hist[id]?.lines||[];
     if(by[id]){lines=by[id].split("\n");if(hist[id]){const h=saved();h[id].lines=lines;keep(h)}}
     const mine=getPics()[id]||[];let n=mine.length-lines.filter(x=>x.startsWith("النزيل: 📷")).length;
+    const myV=getVoices()[id]||[];let m=myV.length-lines.filter(x=>x.startsWith("النزيل: 🎤")).length;
     const msgs=lines.map(x=>{const me=x.startsWith("النزيل: ");const el=bubble(C[me?2:3]+": "+x.slice(x.indexOf(": ")+2).replace(/https:\/\/drive\.google\.com\S+/g,""),me);
       if(x.startsWith("النزيل: 📷")){const src=mine[n++];if(src){const i=new Image();i.src=src;i.style.cssText="display:block;max-width:220px;width:100%;border-radius:10px;margin-top:.4rem";el.append(i)}}
+      if(x.startsWith("النزيل: 🎤")){const src=myV[m++];if(src){const a=document.createElement("audio");a.controls=true;a.src=src;a.style.cssText="display:block;width:220px;max-width:100%;margin-top:.4rem";el.append(a)}}
       return el});
     return {id,msgs,all:[...(hist[id]?[bubble(hist[id].text,true)]:[]),...msgs]};
   });
@@ -267,6 +269,37 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
 const swap=()=>document.querySelectorAll("button").forEach(b=>{const t=b.firstChild;if(!t||t.nodeType!==3)return;
   for(const e in ICONS)if(t.data.startsWith(e)){t.data=t.data.slice(e.length).trim();const i=new Image();i.src=ICONS[e];i.alt="";i.className="ic";b.prepend(i)}});
 new MutationObserver(swap).observe(document.body,{childList:true,subtree:true});swap()})();
+</script>
+<style>#vr[hidden]{display:none}#vt{color:#d33;font-weight:bold}</style>
+<script>
+const getVoices=()=>{try{return JSON.parse(localStorage.getItem("guestVoices"))||{}}catch(e){return {}}};
+(()=>{let mr=null,chunks=[],timer,sec=0,saved=null;
+const show=()=>$("vt").textContent="🔴 "+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
+const stop=()=>new Promise(done=>{clearInterval(timer);if(!mr||mr.state==="inactive")return done(saved);
+  mr.onstop=()=>{mr.stream.getTracks().forEach(t=>t.stop());saved=new Blob(chunks,{type:mr.mimeType});done(saved)};mr.stop()});
+const reset=()=>{mr=null;saved=null;$("vr").hidden=true;$("mic").disabled=false};
+$("mic").onclick=async()=>{
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    chunks=[];sec=0;mr=new MediaRecorder(st,{audioBitsPerSecond:24000});mr.ondataavailable=e=>chunks.push(e.data);mr.start();
+    $("mic").disabled=true;$("vr").hidden=false;show();
+    timer=setInterval(()=>{sec++;show();if(sec>=60)stop()},1000);
+  }catch(e){alert("🎤 ✕ — "+({it:"Consenta il microfono nel browser.",en:"Please allow the microphone in your browser.",pl:"Zezwól na mikrofon w przeglądarce.",cs:"Povolte v prohlížeči mikrofon."}[L]))}
+};
+$("vx").onclick=async()=>{await stop();reset()};
+const old=$("fb").onclick;
+$("fb").onclick=async()=>{
+  if(!mr)return old();
+  const blob=await stop();$("fb").disabled=true;$("fb").textContent="⏳";
+  const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});
+  const id=ids[ids.length-1];
+  const ok=await postChat({voice:url.slice(url.lastIndexOf(",")+1),mime:blob.type.split(";")[0]});
+  $("fb").disabled=false;$("fb").textContent=CHAT[L][ok?1:4];
+  if(!ok)return;
+  const all=getVoices();all[id]=[...(all[id]||[]),url].slice(-5);
+  try{localStorage.setItem("guestVoices",JSON.stringify(all))}catch(e){}
+  reset();poll();
+};
+})();
 </script>
 </body>
 </html>
